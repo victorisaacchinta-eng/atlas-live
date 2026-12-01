@@ -119,6 +119,17 @@
   .pill.scan { background: rgba(79,195,217,.15); color: var(--cyan); }
   tr.empty td { color: var(--dim); font: 12.5px var(--mono); padding: 16px 14px; }
 
+
+  .gate { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; background: rgba(5,6,8,.95); backdrop-filter: blur(6px); padding: 20px; }
+  .gate[hidden] { display: none; }
+  .gbox { width: min(560px, 94vw); background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; padding: 22px; }
+  .gcam { position: relative; margin-top: 12px; aspect-ratio: 4 / 3; background: #050607; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .gcam video, .gcam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .gstate { margin-top: 12px; font: 600 20px/1.2 var(--cond); letter-spacing: .02em; padding: 10px 12px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line2); }
+  .gstate.ok { color: var(--green); border-color: var(--green); }
+  .gstate.no { color: var(--red); border-color: var(--red); }
+  .gbox input[type=text] { flex: 1; min-width: 160px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 4px; padding: 9px 10px; font-size: 16px; }
+  #btnLock { cursor: pointer; background: transparent; }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--amber); padding: 10px 14px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9999; max-width: 80vw; }
   #toast.show { opacity: 1; }
 
@@ -137,6 +148,8 @@
       <div class="chip" id="chipSachet"><i></i>SACHET: reading…</div>
       <div class="chip" id="chipModels"><i></i>AI models: not loaded</div>
       <div class="chip" id="chipClock">--:--:-- IST</div>
+      <button class="chip" id="btnLock" type="button"><i></i>Lock console</button>
+      <button class="chip" id="btnOp" type="button"><i></i>Change operator</button>
       <a class="back" href="/">Site desk</a>
     </div>
   </header>
@@ -228,6 +241,20 @@
       </div>
     </div>
   </main>
+</div>
+<div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <div class="gbox">
+    <div class="kicker">Operator check</div>
+    <h2 id="gateT">Face lock</h2>
+    <p class="help" id="gateMsg">Loading face models…</p>
+    <div class="gcam"><video id="gvid" playsinline muted></video><canvas id="gcv"></canvas></div>
+    <div class="gstate" id="gstate" aria-live="polite">Waiting for camera</div>
+    <div class="row" id="genroll" style="margin-top:12px" hidden>
+      <input type="text" id="gname" value="Victor Isaac" aria-label="Operator name">
+      <button class="btn primary" id="gEnroll" type="button">Enroll my face</button>
+    </div>
+    <p class="note">Demo access gate. The operator's face print stays in this browser only. Failed attempts are logged.</p>
+  </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -614,8 +641,108 @@
   $('#btnIndia').addEventListener('click', () => map.flyToBounds([[7.5, 68.0], [35.5, 97.5]], { duration: 0.8 }));
   $('#btnCity').addEventListener('click', () => map.flyTo([S.node.lat, S.node.lon], 13, { duration: 0.8 }));
 
+
+  // ---------- operator face lock ----------
+  const GKEY = 'nayan.operator';
+  const gate = $('#gate'), gvid = $('#gvid'), gcv = $('#gcv'), gctx = gcv.getContext('2d');
+  let gStream = null, gRun = false, gBusy = false, okStreak = 0, badStreak = 0, lastDeny = 0;
+  function getOp() { try { const o = JSON.parse(localStorage.getItem(GKEY) || 'null'); return o && Array.isArray(o.d) && o.d.length === 128 ? o : null; } catch { return null; } }
+  function setOp(o) { try { if (o) localStorage.setItem(GKEY, JSON.stringify(o)); else localStorage.removeItem(GKEY); return true; } catch { return false; } }
+  function gState(text, cls) { const el = $('#gstate'); el.textContent = text; el.className = 'gstate' + (cls ? ' ' + cls : ''); }
+  function gStop() { gRun = false; if (gStream) { gStream.getTracks().forEach((t) => t.stop()); gStream = null; } }
+  function gDraw(det, color) {
+    if (!gvid.videoWidth) return;
+    if (gcv.width !== gvid.videoWidth) { gcv.width = gvid.videoWidth; gcv.height = gvid.videoHeight; }
+    gctx.clearRect(0, 0, gcv.width, gcv.height);
+    if (!det) return;
+    const b = det.detection.box;
+    gctx.strokeStyle = color; gctx.lineWidth = Math.max(3, gcv.width / 200); gctx.strokeRect(b.x, b.y, b.width, b.height);
+  }
+  async function openGate() {
+    gate.hidden = false; okStreak = 0; badStreak = 0;
+    $('#gateMsg').textContent = 'Loading face models…'; gState('Waiting for camera', '');
+    try { await loadModels(); } catch { $('#gateMsg').textContent = 'Face models did not load. Check the connection and reload.'; return; }
+    try {
+      gStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      gvid.srcObject = gStream; await gvid.play();
+    } catch (e) { $('#gateMsg').textContent = 'Camera not available: ' + e.message; gState('Locked', 'no'); return; }
+    const op = getOp();
+    $('#genroll').hidden = !!op;
+    $('#gateMsg').textContent = op ? 'Look at the camera. Only ' + op.name + ' can open this console.' : 'No operator is enrolled on this console yet. Look at the camera and enroll your face.';
+    gState(op ? 'Locked · looking for ' + op.name : 'Not enrolled', '');
+    gRun = true; gLoop();
+  }
+  async function gLoop() {
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+    while (gRun) {
+      if (!gBusy && gvid.readyState >= 2 && gvid.videoWidth) {
+        try {
+          const det = await faceapi.detectSingleFace(gvid, opts).withFaceLandmarks().withFaceDescriptor();
+          const op = getOp();
+          if (!op) { gDraw(det, '#f39c1f'); }
+          else if (!det) { gDraw(null); okStreak = 0; gState('Locked · no face in view', ''); }
+          else {
+            const d = faceapi.euclideanDistance(op.d, det.descriptor);
+            if (d < 0.45) {
+              okStreak++; badStreak = 0; gDraw(det, '#3ecf7a'); gState('Matching ' + op.name + ' · distance ' + d.toFixed(2), 'ok');
+              if (okStreak >= 3) { grant(op, d); return; }
+            } else {
+              badStreak++; okStreak = 0; gDraw(det, '#ff5a4e');
+              if (badStreak >= 4) { gState('Access denied · face not recognised · distance ' + d.toFixed(2), 'no'); denyLog(det, d); }
+              else gState('Checking · distance ' + d.toFixed(2), '');
+            }
+          }
+        } catch (e) { console.warn(e); }
+      }
+      await sleep(150);
+    }
+  }
+  function grant(op, d) {
+    gState('Access granted · ' + op.name, 'ok');
+    gStop();
+    addIncident('scan', 'Console unlocked', 'Operator ' + op.name + ' verified by face (distance ' + d.toFixed(2) + ').', null);
+    setTimeout(() => { gate.hidden = true; gctx.clearRect(0, 0, gcv.width, gcv.height); toast('Welcome, ' + op.name + '. Console unlocked.'); }, 700);
+  }
+  function denyLog(det, d) {
+    const now = Date.now();
+    if (now - lastDeny < 10000) return;
+    lastDeny = now;
+    const b = det.detection.box, c = document.createElement('canvas');
+    const x = Math.max(0, b.x - b.width * .3), y = Math.max(0, b.y - b.height * .35), w = Math.min(gvid.videoWidth - x, b.width * 1.6), h = Math.min(gvid.videoHeight - y, b.height * 1.7);
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    c.getContext('2d').drawImage(gvid, x, y, w, h, 0, 0, c.width, c.height);
+    addIncident('crowd', 'Unauthorised console access', 'Face did not match the enrolled operator (distance ' + d.toFixed(2) + '). Console stayed locked.', c.toDataURL('image/jpeg', .75));
+  }
+  async function enroll() {
+    if (gBusy) return;
+    gBusy = true;
+    const name = ($('#gname').value || '').trim() || 'Operator';
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 });
+    const ds = [];
+    gState('Hold still, reading your face…', '');
+    for (let i = 0; i < 8 && ds.length < 5; i++) {
+      try { const det = await faceapi.detectSingleFace(gvid, opts).withFaceLandmarks().withFaceDescriptor(); if (det) ds.push(det.descriptor); } catch (e) { console.warn(e); }
+      await sleep(220);
+    }
+    gBusy = false;
+    if (ds.length < 3) { gState('Could not see one clear face. Face the camera and try again.', 'no'); return; }
+    const avg = new Array(128).fill(0);
+    ds.forEach((d) => { for (let i = 0; i < 128; i++) avg[i] += d[i] / ds.length; });
+    if (!setOp({ name, d: avg, at: new Date().toISOString() })) { gState('This browser blocked saving the operator.', 'no'); return; }
+    $('#genroll').hidden = true;
+    $('#gateMsg').textContent = 'Enrolled ' + name + '. Verifying now: only ' + name + ' can open this console.';
+    okStreak = 0; badStreak = 0;
+    gState('Locked · looking for ' + name, '');
+  }
+  $('#gEnroll').addEventListener('click', enroll);
+  $('#btnLock').addEventListener('click', () => { if (gate.hidden) openGate(); });
+  $('#btnOp').addEventListener('click', () => { if (!gate.hidden) return; setOp(null); openGate(); });
+  // Presenter escape hatch if the venue camera fails: Shift + Alt + U.
+  addEventListener('keydown', (e) => { if (e.shiftKey && e.altKey && (e.key === 'U' || e.key === 'u' || e.code === 'KeyU')) { gStop(); gate.hidden = true; toast('Face lock skipped for this session.'); } });
+
   renderNode();
   loadAlerts();
+  openGate();
   setInterval(loadAlerts, 5 * 60 * 1000);
   // Warm the models in the background so the first feed starts fast.
   setTimeout(() => { loadModels().catch(() => {}); }, 1500);
