@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nayan Command</title>
+<meta name="description" content="Nayan Command: one map for every CCTV camera, drone and official disaster alert. On-device AI counts crowds, searches for missing persons and keeps every other face private. Team Ace Azael, CipherCop 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,300..800&family=Schibsted+Grotesk:wght@400;500;600&family=Azeret+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a live police command console that also explains itself; confident, exact, honest about limits.
+   IDEA: the swarm is the city's sensor network; it reforms for each mode (CCTV, drone, face search, alerts, map) and the console recolours with it.
+   PICTURE: a canvas particle swarm inside an orbit ring with a HUD, then metal-lettered sections with glass panels, a live sizing lab and a stack wall.
+   COLOUR and TYPE: near-black steel ground, metal gradient headlines, one accent per mode (amber CCTV, blue drone, green match, red alert, silver map). Saira expanded caps for display, Schibsted Grotesk body, Azeret Mono for data.
+   LAYOUT: one-screen select hero (swarm, mode copy, mode rail, status bar), then full-width sections down to a terminus footer. */
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #F39C1F; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #FFD08A; }
+@property --c3 { syntax: '<color>'; inherits: true; initial-value: #FFF4E3; }
+@property --bg2 { syntax: '<color>'; inherits: true; initial-value: #2A1A06; }
+:root{
+  color-scheme:dark;
+  --c1:#F39C1F;--c2:#FFD08A;--c3:#FFF4E3;--bg2:#2A1A06;
+  --bg:#060708;--ink:#ECECEE;--soft:#A3A6AD;--muted:#6E727A;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --amber:#F39C1F;--green:#3ECF7A;--red:#FF5A4E;
+  --metal:linear-gradient(180deg,#fbfbfb 0%,#e4e4e4 18%,#cccbcb 55%,#9e9d9d 100%);
+  --surface:radial-gradient(130% 130% at 50% 0%,rgba(255,255,255,.05) 0%,rgba(255,255,255,.012) 60%,rgba(0,0,0,.4) 100%);
+  --sh:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.05),0 30px 60px -14px rgba(0,0,0,.95);
+  --disp:"Saira","Arial Narrow",sans-serif;--body:"Schibsted Grotesk",system-ui,sans-serif;--mono:"Azeret Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  transition:--c1 1.1s var(--ease),--c2 1.1s var(--ease),--c3 1.1s var(--ease),--bg2 1.1s var(--ease);
+}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:repeating-linear-gradient(135deg,#0c0d0e 0 60px,rgba(12,13,14,.6) 70px,#141517 130px);opacity:.55}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 25%,rgba(20,20,23,.25) 0%,rgba(6,7,8,.75) 40%,#000 100%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--amber);color:#111}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,18px)}
+.metal{background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h2{font:700 clamp(32px,4.4vw,56px)/1.02 var(--disp);font-stretch:112%;letter-spacing:-.025em;margin:0 0 16px;text-wrap:balance;max-width:20ch}
+.lede{color:var(--soft);font-size:clamp(16px,1.3vw,18.5px);max-width:60ch;margin:0}
+.lede b{color:var(--ink);font-weight:500}
+section.blk{padding:clamp(72px,10vw,132px) 0;position:relative}
+.head{margin-bottom:clamp(32px,4vw,56px)}
+.surface{background:var(--surface);box-shadow:var(--sh);border-radius:22px}
+.mono{font-family:var(--mono)}
+.tagline-s{font:500 13px/1 var(--mono);color:var(--muted);letter-spacing:.02em;margin-bottom:14px;display:block}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+/* nav */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;width:calc(100% - 28px);max-width:1040px;display:flex;align-items:center;gap:10px;padding:7px 7px 7px 18px;border-radius:999px;background:rgba(14,15,17,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,255,255,.05),0 16px 32px -8px rgba(0,0,0,.7)}
+.brand{display:flex;align-items:center;gap:10px;font:800 17px/1 var(--disp);font-stretch:118%;letter-spacing:.04em;white-space:nowrap}
+.brand svg{width:26px;height:26px;flex:none}
+.brand span{color:var(--muted);font-weight:500;font-stretch:100%}
+.nl{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nl a{font-size:14px;color:var(--soft);padding:10px 13px;border-radius:999px;white-space:nowrap;transition:color .2s,background .2s}
+.nl a:hover{color:#fff;background:rgba(255,255,255,.05)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;font-weight:500;font-size:15px;white-space:nowrap;transition:transform .35s var(--ease),box-shadow .35s,background .25s}
+.btn-metal{background:var(--metal);color:#0b0b0c;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(0,0,0,.15),0 12px 28px -8px rgba(255,255,255,.16)}
+.btn-metal:hover{transform:translateY(-2px)}
+.btn-ghost{color:var(--ink);background:rgba(255,255,255,.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.08)}
+.btn-ghost:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
+.btn .ar{transition:transform .35s var(--ease)}.btn:hover .ar{transform:translateX(3px)}
+
+/* hero stage */
+.stage{position:relative;min-height:100svh;overflow:hidden;isolation:isolate}
+.stage .bgx{position:absolute;inset:0;z-index:-3;background:radial-gradient(55% 65% at 34% 55%,color-mix(in srgb,var(--c1) 20%,transparent),transparent 62%),radial-gradient(40% 45% at 90% 6%,color-mix(in srgb,var(--bg2) 85%,transparent),transparent 70%),radial-gradient(50% 50% at 6% 100%,color-mix(in srgb,var(--bg2) 70%,transparent),transparent 70%)}
+#swarm{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.layout{position:relative;z-index:2;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) 132px;gap:26px;align-items:center;padding:108px max(3vw,22px) 92px}
+.visual{position:relative;align-self:stretch;min-height:340px}
+.orbit{position:absolute;left:50%;top:50%;width:min(96%,72vh);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.orbit svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
+.orbit .o1{stroke:color-mix(in srgb,var(--c1) 30%,transparent);stroke-dasharray:2 7}
+.orbit .o2{stroke:color-mix(in srgb,var(--c1) 45%,transparent)}
+@media (prefers-reduced-motion:no-preference){.orbit .o1{animation:spin 90s linear infinite}.orbit .o2{animation:spin 150s linear infinite reverse}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hud{position:absolute;font:500 11px/1.3 var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--c2) 60%,transparent)}
+.hud-tl{left:8px;top:6px}
+.hud-br{right:8px;bottom:4px;display:grid;gap:8px;text-align:right}
+.hstat{display:flex;justify-content:flex-end;align-items:baseline;gap:12px}
+.hstat b{font:600 20px/1 var(--disp);font-stretch:110%;color:var(--c3);min-width:78px}
+.hstat b small{font:500 10px var(--mono);color:var(--c2);margin-left:3px}
+.content{max-width:560px}
+.r{opacity:1}
+.ci.in .r{animation:rise .9s var(--ease) both;animation-delay:calc(var(--d)*70ms)}
+.ci.out .r{opacity:0;transform:translateY(-8px);transition:.28s ease}
+@keyframes rise{from{opacity:0;transform:translateY(20px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.cred{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;font-size:13.5px;color:var(--ink);background:rgba(255,255,255,.03);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.08);margin-bottom:22px}
+.cred b{background:var(--metal);color:#0b0b0c;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+.mt{display:flex;align-items:stretch;gap:20px}
+.mnum{position:relative;padding-right:20px;display:flex;align-items:center;font:300 clamp(44px,5vw,78px)/.86 var(--disp);font-stretch:100%;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--c2) 85%,transparent)}
+.mnum::after{content:"";position:absolute;right:0;top:8%;bottom:8%;width:1px;background:linear-gradient(180deg,transparent,var(--c1) 30%,var(--c2) 70%,transparent)}
+.mname{margin:0;font:800 clamp(48px,6.4vw,104px)/.92 var(--disp);font-stretch:120%;letter-spacing:-.01em;background:linear-gradient(180deg,var(--c3) 10%,var(--c1) 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.mtag{font:400 clamp(17px,1.5vw,21px)/1.3 var(--disp);font-stretch:105%;color:var(--c3);margin:14px 0 22px}
+.brief{position:relative;padding:18px 20px;margin-bottom:16px;border:1px solid color-mix(in srgb,var(--c1) 42%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 14%,transparent),color-mix(in srgb,var(--c1) 3%,transparent));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.brief h5{margin:0 0 6px;font:500 12px/1.3 var(--mono);color:var(--c3);letter-spacing:.04em}
+.brief h5 i{color:var(--c1);font-style:normal;margin:0 6px}
+.brief p{margin:0;font-size:15px;color:color-mix(in srgb,var(--c3) 78%,transparent)}
+.abs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ab{display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--c1) 38%,transparent);background:color-mix(in srgb,var(--c1) 5%,transparent);transition:transform .35s var(--ease),background .3s,border-color .3s,box-shadow .35s;min-height:44px}
+.ab .ic{padding:16% 24%;color:var(--c2)}
+.ab .ic svg{width:100%;aspect-ratio:1;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ab .k{font:500 11.5px/1 var(--mono);text-align:center;padding:6px 2px;border-top:1px solid color-mix(in srgb,var(--c1) 38%,transparent);background:color-mix(in srgb,var(--c1) 12%,transparent);color:var(--c3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab:hover,.ab.sel{transform:translateY(-3px);border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,transparent);box-shadow:0 14px 34px -14px var(--c1)}
+.abd{min-height:52px;font-size:14px;color:color-mix(in srgb,var(--c3) 75%,transparent);margin-bottom:26px}
+.abd strong{display:block;font:600 14px/1.3 var(--disp);font-stretch:110%;color:var(--c3);letter-spacing:.03em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.rail{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.ri{display:flex;align-items:center;gap:12px;color:var(--ac)}
+.ri .t{display:flex;flex-direction:column;align-items:flex-end;gap:3px;opacity:.45;transition:opacity .3s}
+.ri .t small{font:500 10px var(--mono);color:color-mix(in srgb,var(--ac) 80%,#fff)}
+.ri .t b{font:600 12px/1 var(--disp);font-stretch:118%;color:#fff;letter-spacing:.06em}
+.ri .bar{width:48px;height:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .3s}
+.ri .bar i{display:block;height:100%;width:0;background:var(--ac)}
+.ri .g{width:56px;height:56px;padding:10px;flex:none;background:color-mix(in srgb,var(--ac) 8%,transparent);border:1px solid color-mix(in srgb,var(--ac) 30%,transparent);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);transition:transform .4s var(--ease),background .3s}
+.ri .g svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;display:block}
+.ri:hover .t,.ri.on .t{opacity:1}
+.ri.on .g{background:color-mix(in srgb,var(--ac) 22%,transparent);transform:scale(1.1)}
+.ri.on .bar{opacity:1}
+.sbar{position:absolute;left:0;right:0;bottom:0;z-index:3;height:56px;padding:0 max(3vw,22px);display:flex;align-items:center;justify-content:space-between;gap:20px;font:500 12px/1.2 var(--mono);color:color-mix(in srgb,var(--c2) 70%,transparent);border-top:1px solid color-mix(in srgb,var(--c1) 18%,transparent);background:linear-gradient(180deg,transparent,rgba(0,0,0,.35));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sbar b{color:var(--c3);font-weight:500}
+.live{width:7px;height:7px;border-radius:50%;background:var(--c1);display:inline-block;margin-right:10px;vertical-align:1px}
+@media (prefers-reduced-motion:no-preference){.live{animation:ping 1.8s infinite}}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c1) 70%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.sc{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.sa{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--c1) 35%,transparent);transition:.3s}
+.sa:hover{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 16%,transparent)}
+.sa svg{width:14px;height:14px;fill:none;stroke:var(--c3);stroke-width:1.6}
+
+/* marquee */
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.track{display:flex;gap:52px;padding:20px 26px;white-space:nowrap;width:max-content}
+@media (prefers-reduced-motion:no-preference){.track{animation:mq 42s linear infinite}}
+@keyframes mq{to{transform:translateX(-50%)}}
+.track span{display:inline-flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.track span::before{content:"";width:6px;height:6px;transform:rotate(45deg);background:var(--metal)}
+
+/* problem */
+.prob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:start}
+.rows{border-top:1px solid var(--line2)}
+.rows div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:18px;padding:20px 0;border-bottom:1px solid var(--line2)}
+.rows b{font:600 19px/1.25 var(--disp);font-stretch:110%}
+.rows span{color:var(--soft)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative}
+.step{padding:26px 22px 22px;position:relative;overflow:hidden}
+.step .no{font:500 12px var(--mono);color:var(--amber)}
+.step h3{margin:14px 0 8px;font:700 22px/1.15 var(--disp);font-stretch:110%}
+.step p{margin:0;color:var(--soft);font-size:15px}
+.step ul{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.step li{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--ink)}
+.step li::before{content:"";width:6px;height:6px;transform:rotate(45deg);background:var(--metal);flex:none}
+.step svg.ill{width:64px;height:64px;display:block;margin-bottom:6px}
+.step+.step::after{content:"";position:absolute;left:0;top:50%;width:1px;height:40%;transform:translateY(-50%);background:var(--line2)}
+
+/* face */
+.face{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:18px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font:500 12px/1 var(--mono);color:var(--muted)}
+.tbl td.n{font-family:var(--mono);font-size:13.5px;white-space:nowrap;text-align:right;color:var(--ink)}
+.tbl td:first-child{color:#fff;font-weight:500}
+.pad{padding:clamp(22px,3vw,36px)}
+.bign{font:800 clamp(56px,6.2vw,100px)/.9 var(--disp);font-stretch:90%;letter-spacing:-.03em;white-space:nowrap}
+.bign small{font-size:.4em}
+.warn{margin-top:18px;padding:12px 0 0 14px;border-left:2px solid var(--amber);color:var(--soft);font-size:14.5px}
+
+/* feeds */
+.feeds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+.fcard h3{font:700 22px/1.15 var(--disp);font-stretch:110%;margin:0 0 6px}
+.fcard .st{display:inline-block;font:500 11.5px/1 var(--mono);padding:5px 8px;border-radius:999px;margin-bottom:14px}
+.st.ok{background:rgba(62,207,122,.12);color:var(--green)}
+.st.nx{background:rgba(243,156,31,.12);color:var(--amber)}
+.fcard ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.fcard li{color:var(--soft);font-size:14.5px;padding-left:16px;position:relative}
+.fcard li::before{content:"";position:absolute;left:0;top:.65em;width:8px;height:1px;background:var(--amber)}
+.fcard li b{color:var(--ink);font-weight:500}
+.code{margin-top:18px;font:400 13.5px/1.8 var(--mono);color:var(--soft);background:rgba(0,0,0,.45);border-radius:16px;padding:20px 22px;overflow-x:auto;box-shadow:inset 0 0 0 1px var(--line)}
+.code .k{color:#fafafa}.code .s{color:#F6C27A}.code .c{color:#5b5e66}.code .n{color:#9fd8b6}
+.codewrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:center;margin-top:18px}
+
+/* scale + lab */
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-radius:22px;overflow:hidden;box-shadow:var(--sh)}
+.tier{padding:22px;background:var(--surface);position:relative}
+.tier+.tier{border-left:1px solid var(--line)}
+.tier b{display:block;font:700 19px/1.15 var(--disp);font-stretch:110%;margin-bottom:6px}
+.tier span{color:var(--soft);font-size:14px;display:block}
+.tier .w{margin-top:12px;font:500 12px var(--mono);color:var(--amber)}
+.tier.hot{background:linear-gradient(180deg,rgba(243,156,31,.12),rgba(243,156,31,.02))}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.ctrl label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin-bottom:10px}
+.ctrl output{font-family:var(--mono);color:#fff}
+.ctrl+.ctrl{margin-top:22px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;background:rgba(255,255,255,.1);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--metal);cursor:grab;box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(0,0,0,.8)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#e4e4e4}
+.ass{font-size:12.5px;color:var(--muted);margin-top:6px}
+.out{display:grid;gap:14px}
+.ob{padding:18px 20px;border-radius:16px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px var(--line)}
+.ob small{display:block;font:500 12px var(--mono);color:var(--muted);margin-bottom:6px}
+.ob b{font:800 clamp(34px,4vw,52px)/1 var(--disp);font-stretch:100%}
+.ob span{display:block;color:var(--soft);font-size:13.5px;margin-top:6px}
+
+/* privacy */
+.priv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pv{padding:24px 22px}
+.pv svg{width:40px;height:40px;fill:none;stroke:#e4e4e4;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:18px;display:block}
+.pv h3{font:700 20px/1.15 var(--disp);font-stretch:110%;margin:0 0 8px}
+.pv p{margin:0;color:var(--soft);font-size:14.5px}
+
+/* proof */
+.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.trophy{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.trophy .pl{font:800 clamp(90px,12vw,170px)/.8 var(--disp);font-stretch:100%}
+.trophy .pl sup{font-size:.34em;vertical-align:top;margin-left:4px}
+
+/* stack wall */
+.stack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:18px;background:var(--surface);box-shadow:var(--sh);transition:transform .45s var(--ease)}
+.tile:hover{transform:translateY(-3px)}
+.mk{width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;font:800 15px/1 var(--disp);font-stretch:112%;color:#0b0b0c;background:var(--metal);box-shadow:inset 0 1px 0 #fff,0 6px 14px -6px rgba(0,0,0,.8)}
+.mk.dk{background:#16181b;color:#e8e8ea;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.tile b{display:block;font:600 16px/1.2 var(--disp);font-stretch:108%}
+.tile span{display:block;color:var(--soft);font-size:13.5px;margin-top:3px}
+.tile em{display:inline-block;font:500 11px/1 var(--mono);font-style:normal;color:var(--muted);margin-top:8px;padding:4px 7px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2)}
+.tm{margin-top:18px;font-size:13px;color:var(--muted);max-width:90ch}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rd{padding:24px 22px}
+.rd .st{margin-bottom:12px}
+.rd h3{font:700 22px/1.1 var(--disp);font-stretch:110%;margin:0 0 10px}
+.rd ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.rd li{color:var(--soft);font-size:14.5px;padding-left:16px;position:relative}
+.rd li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;transform:rotate(45deg);background:var(--metal)}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto}
+.q{border-bottom:1px solid var(--line2)}
+.q button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;text-align:left;font:500 18px/1.35 var(--body);color:var(--ink);min-height:44px}
+.q .pl2{position:relative;width:14px;height:14px;flex:none}
+.q .pl2::before,.q .pl2::after{content:"";position:absolute;left:0;top:6px;width:14px;height:1.5px;background:currentColor;transition:transform .5s var(--ease)}
+.q .pl2::after{transform:rotate(90deg)}
+.q.open .pl2::after{transform:rotate(0)}
+.a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+.q.open .a{grid-template-rows:1fr}
+.a>div{overflow:hidden}
+.a p{color:var(--soft);font-size:15.5px;margin:0;padding-bottom:24px;max-width:70ch}
+
+/* terminus */
+.term{position:relative;overflow:hidden;isolation:isolate;border-radius:40px;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.055) 0%,rgba(255,255,255,.012) 45%,rgba(0,0,0,.55) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.05),0 60px 120px -30px #000;margin-bottom:24px}
+.term-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),rgba(243,156,31,.08),transparent 60%);transition:opacity .6s}
+.term:hover .term-glow{opacity:1}
+.tt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:40px;padding:clamp(40px,6vw,84px) clamp(24px,5vw,68px) 40px;align-items:end}
+.tt .h2{font-size:clamp(40px,6vw,78px);line-height:.96;max-width:14ch}
+.links{display:grid;gap:10px}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px var(--line);transition:background .25s,transform .45s var(--ease)}
+.links a:hover{background:rgba(255,255,255,.05);transform:translateX(4px)}
+.links a span{font:500 12.5px var(--mono);color:var(--muted)}
+.band{margin:0 clamp(16px,3vw,32px);border-radius:20px;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.band div{padding:16px 20px;border-right:1px solid var(--line);font-family:var(--mono)}
+.band div:last-child{border-right:0}
+.band small{display:block;font-size:11px;color:var(--muted)}
+.band b{display:block;font-size:17px;font-weight:500;margin-top:5px;font-variant-numeric:tabular-nums}
+.legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px clamp(24px,4vw,44px) 28px;font-size:12.5px;color:var(--muted)}
+
+.reveal{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .9s var(--ease),transform 1.1s var(--ease),filter .9s;transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none;filter:none}
+
+@media (max-width:1180px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px}.ri .t{display:none}}
+@media (max-width:960px){
+  .layout{display:flex;flex-direction:column;align-items:stretch;padding:92px 16px 92px}
+  .visual{height:46vh;min-height:300px;order:1}.rail{order:2;flex-direction:row;justify-content:center;gap:8px}.content{order:3;max-width:none}
+  .ri .g{width:46px;height:46px;padding:8px}
+  .prob,.face,.proof,.codewrap,.lab,.tt{grid-template-columns:minmax(0,1fr)}
+  .pipe,.priv,.stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feeds,.road{grid-template-columns:minmax(0,1fr)}
+  .tiers,.band{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tier:nth-child(3){border-left:0}.tier:nth-child(n+3){border-top:1px solid var(--line)}
+  .band div:nth-child(2){border-right:0}.band div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .step+.step::after{display:none}
+  .nl{display:none}
+}
+@media (max-width:600px){
+  .pipe,.priv,.stack{grid-template-columns:minmax(0,1fr)}
+  .rows div{grid-template-columns:minmax(0,1fr);gap:4px}
+  .abs{gap:6px}.ab .k{font-size:10px}
+  .sbar .hide{display:none}
+  .brand span{display:none}
+  .tbl{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;filter:none;transition:none}.ci.in .r{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main">
+  <a href="#top" class="brand" aria-label="Nayan Command, top">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#e4e4e4" stroke-width="1.8"/><circle cx="13" cy="13" r="4.2" fill="#F39C1F"/><path d="M1 13h5M20 13h5M13 1v5M13 20v5" stroke="#e4e4e4" stroke-width="1.8"/></svg>
+    NAYAN <span>COMMAND</span>
+  </a>
+  <div class="nl">
+    <a href="#how">How it works</a><a href="#face">Face search</a><a href="#feeds">Feeds</a><a href="#scale">City scale</a><a href="#stack">Stack</a><a href="#faq">FAQ</a>
+  </div>
+  <a class="btn btn-metal" href="https://atlas-live-xi.vercel.app">Live site <span class="ar">&rarr;</span></a>
+</nav>
+
+<main>
+<section class="stage" id="top" aria-label="Nayan Command modes">
+  <div class="bgx"></div>
+  <canvas id="swarm" aria-hidden="true"></canvas>
+  <div class="layout">
+    <div class="visual" id="visual">
+      <div class="orbit" id="orbit">
+        <svg viewBox="0 0 400 400" class="o1"><circle cx="200" cy="200" r="197"/></svg>
+        <svg viewBox="0 0 400 400" class="o2" id="ticks"></svg>
+      </div>
+      <div class="hud hud-tl" id="hudTl">NODE CAM-01 · TGiCCC, BANJARA HILLS</div>
+      <div class="hud hud-br">
+        <div class="hstat"><span id="hk0">Classes</span><b id="hv0">0</b></div>
+        <div class="hstat"><span id="hk1">Sampled</span><b id="hv1">0</b></div>
+        <div class="hstat"><span id="hk2">Uploaded</span><b id="hv2">0</b></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="ci in" id="ci">
+        <div class="cred r" style="--d:0"><b>1st place</b>NASA Space Apps 2026, Warangal · same ATLAS engine</div>
+        <div class="mt r" style="--d:1"><div class="mnum" aria-hidden="true" id="mnum">01</div><h1 class="mname" id="mname">CCTV</h1></div>
+        <p class="mtag r" style="--d:2" id="mtag"></p>
+        <div class="brief r" style="--d:3"><h5><span id="mrole"></span><i>/</i><span id="mstate"></span></h5><p id="mdesc"></p></div>
+        <div class="abs r" style="--d:4" id="abs"></div>
+        <div class="abd r" style="--d:5" aria-live="polite"><strong id="adn"></strong><span id="add"></span></div>
+        <div class="ctas r" style="--d:6">
+          <a class="btn btn-metal" href="#how">See how it works <span class="ar">&rarr;</span></a>
+          <a class="btn btn-ghost" href="https://atlas-live-xi.vercel.app/command.html">Open live Command view</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="rail" id="rail" aria-label="Modes"></nav>
+  </div>
+  <div class="sbar">
+    <div><span class="live"></span><b>7</b> official alerts in force <span class="hide">· NDMA SACHET, read 1 Dec 2026, 9:45 am IST</span></div>
+    <div class="sc">
+      <button class="sa" id="prev" aria-label="Previous mode"><svg viewBox="0 0 14 14"><path d="M9 2 4 7l5 5"/></svg></button>
+      <span><b id="cnt">01</b> / 05</span>
+      <button class="sa" id="next" aria-label="Next mode"><svg viewBox="0 0 14 14"><path d="m5 2 5 5-5 5"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<div class="strip" aria-label="Built with">
+  <div class="track" id="track">
+    <span>TensorFlow.js on WebGL</span><span>face-api.js face descriptors</span><span>COCO-SSD object detection</span><span>NDMA SACHET, CAP 1.2</span><span>LGD district codes</span><span>Leaflet map</span><span>Esri World Imagery</span><span>OpenStreetMap</span><span>NASA POWER</span><span>Vercel</span><span>Three.js globe</span><span>TypeScript and Vite</span>
+  </div>
+</div>
+
+<section class="blk" id="problem">
+  <div class="wrap prob">
+    <div class="reveal"><span class="tagline-s">The problem</span><h2 class="h2">A command centre sees <span class="metal">more than any team can watch.</span></h2></div>
+    <div class="rows reveal" style="--d:.08s">
+      <div><b>Too many feeds</b><span>Operators watch a handful of screens while hundreds of cameras record. Most footage is only seen after something has gone wrong.</span></div>
+      <div><b>Searches by eye</b><span>Finding a missing child in a festival crowd means scrubbing footage frame by frame, camera by camera.</span></div>
+      <div><b>Rumours beat alerts</b><span>In a flood or a storm, forwarded videos travel faster than the official warning, and crowds act on the rumour.</span></div>
+      <div><b>No single picture</b><span>Cameras, drones and government alerts live in separate systems, so nobody sees them on one map.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="how">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">How it works</span><h2 class="h2">Four steps from a pixel <span class="metal">to a pin on the map.</span></h2><p class="lede">Every feed runs the same pipeline. <b>Video and faces stay on the device</b>; only small events travel to the map.</p></div>
+    <div class="pipe">
+      <article class="surface step reveal">
+        <svg class="ill" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="36" height="24" rx="3" fill="none" stroke="#e4e4e4" stroke-width="1.6"/><circle cx="50" cy="30" r="6" fill="none" stroke="#e4e4e4" stroke-width="1.6"/><path d="M14 48h24" stroke="#F39C1F" stroke-width="1.6"/></svg>
+        <span class="no">Step 1</span><h3>Capture</h3><p>A camera, a drone or the official alert feed becomes a node with a place on the map.</p>
+        <ul><li>Live camera in the browser</li><li>CCTV or drone video files</li><li>NDMA SACHET, read live</li></ul>
+      </article>
+      <article class="surface step reveal" style="--d:.06s">
+        <svg class="ill" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="4" fill="none" stroke="#e4e4e4" stroke-width="1.6"/><rect x="20" y="18" width="12" height="16" fill="none" stroke="#F39C1F" stroke-width="1.6"/><rect x="36" y="26" width="10" height="20" fill="none" stroke="#e4e4e4" stroke-width="1.6"/></svg>
+        <span class="no">Step 2</span><h3>Detect</h3><p>Small open models find people, vehicles and faces a few times a second.</p>
+        <ul><li>COCO-SSD: 80 object classes</li><li>Tiny Face Detector</li><li>2 to 5 frames sampled a second</li></ul>
+      </article>
+      <article class="surface step reveal" style="--d:.12s">
+        <svg class="ill" viewBox="0 0 64 64" aria-hidden="true"><g fill="#e4e4e4"><rect x="12" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8" opacity=".5"/><rect x="12" y="22" width="8" height="8" opacity=".5"/><rect x="22" y="22" width="8" height="8"/></g><circle cx="44" cy="40" r="10" fill="none" stroke="#3ECF7A" stroke-width="1.6"/></svg>
+        <span class="no">Step 3</span><h3>Protect and match</h3><p>Every face is pixelated unless it matches an active missing-person search.</p>
+        <ul><li>128-number face print</li><li>Distance under 0.50 is a lead</li><li>An officer verifies in person</li></ul>
+      </article>
+      <article class="surface step reveal" style="--d:.18s">
+        <svg class="ill" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50 26 14l12 22 8-12 10 26z" fill="none" stroke="#e4e4e4" stroke-width="1.6"/><circle cx="38" cy="30" r="4" fill="#FF5A4E"/></svg>
+        <span class="no">Step 4</span><h3>Pin and log</h3><p>The result is an event with a time and a place, pinned on one map beside the official alerts.</p>
+        <ul><li>Crowd density, possible match, drone scan</li><li>Nearest official alert</li><li>Incident log with CSV export</li></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="face">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Face search</span><h2 class="h2">Three open models, <span class="metal">inside the browser.</span></h2><p class="lede">face-api.js on TensorFlow.js runs on the laptop's own GPU through WebGL. <b>No server sees a face.</b> Sizes and the benchmark figure come from the face-api.js documentation.</p></div>
+    <div class="face">
+      <div class="surface pad reveal">
+        <table class="tbl">
+          <thead><tr><th>Step</th><th>Model</th><th>Size</th><th>What it gives</th></tr></thead>
+          <tbody>
+            <tr><td>Find</td><td>Tiny Face Detector</td><td class="n">190 KB</td><td>a box around each face</td></tr>
+            <tr><td>Align</td><td>68-point landmark network</td><td class="n">350 KB</td><td>eyes, nose, mouth, jaw</td></tr>
+            <tr><td>Recognise</td><td>ResNet-34-like network</td><td class="n">6.2 MB</td><td>a 128-number face print</td></tr>
+            <tr><td>Match</td><td>Euclidean distance to the reference</td><td class="n">&lt; 0.50</td><td>possible match, logged as a lead</td></tr>
+            <tr><td>Count</td><td>COCO-SSD, SSDLite MobileNet v2</td><td class="n">80 classes</td><td>people, cars, buses, bikes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="surface pad reveal" style="--d:.08s">
+        <div class="bign metal">99.38<small>%</small></div>
+        <p style="margin:14px 0 0;color:var(--soft)"><b style="color:#fff;font-weight:500">Published accuracy of the recognition model on LFW,</b> the standard face-verification benchmark.</p>
+        <p class="warn">On real CCTV it will be lower: distance, side angles, masks, helmets, night footage and motion blur all cost accuracy. We have not measured it on field footage yet, so every hit is a lead, never an identification.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="feeds">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Feed integration</span><h2 class="h2">Any camera that can stream <span class="metal">becomes a node.</span></h2></div>
+    <div class="feeds">
+      <article class="surface pad fcard reveal">
+        <span class="st ok">Working today</span><h3>CCTV</h3>
+        <ul><li><b>Live camera</b> through the browser: laptop or USB.</li><li><b>Recorded footage</b> loaded as a file, read frame by frame.</li><li><b>Placement:</b> drag the node to its spot on the satellite map.</li></ul>
+      </article>
+      <article class="surface pad fcard reveal" style="--d:.06s">
+        <span class="st ok">Working today</span><h3>Drone</h3>
+        <ul><li><b>Drone video and stills</b> scanned for people, vehicles and faces.</li><li><b>Geotagged</b> to the drone node's position on the map.</li><li><b>Logged</b> as a drone-scan incident.</li></ul>
+      </article>
+      <article class="surface pad fcard reveal" style="--d:.12s">
+        <span class="st nx">Production path</span><h3>Live streams</h3>
+        <ul><li><b>CCTV:</b> cameras and recorders stream RTSP; a media gateway (FFmpeg or MediaMTX) hands frames to the same pipeline.</li><li><b>Drones:</b> the pilot app pushes RTMP; GPS telemetry geotags each detection where the drone actually is.</li></ul>
+      </article>
+    </div>
+    <div class="codewrap">
+      <div class="reveal"><h3 style="font:700 26px/1.1 var(--disp);font-stretch:110%;margin:0 0 10px">What leaves the edge is an event, not video.</h3><p class="lede">An event is a few hundred bytes of text plus an optional blurred snapshot. That is why one city map can take thousands of cameras without carrying their video.</p></div>
+      <pre class="code reveal" style="--d:.08s" aria-label="Example event"><span class="c">// one crowd-density event (example values)</span>
+{
+  <span class="k">"type"</span>:   <span class="s">"crowd_density"</span>,
+  <span class="k">"node"</span>:   <span class="s">"CAM-01"</span>,
+  <span class="k">"place"</span>:  [<span class="n">17.4136</span>, <span class="n">78.4366</span>],
+  <span class="k">"people"</span>: <span class="n">9</span>,  <span class="k">"limit"</span>: <span class="n">8</span>,
+  <span class="k">"time"</span>:   <span class="s">"2026-12-01T10:12:04+05:30"</span>,
+  <span class="k">"frame"</span>:  <span class="s">"faces-pixelated.jpg"</span>,
+  <span class="k">"nearest_alert_km"</span>: <span class="k">null</span>
+}</pre>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="scale">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Parallel and city scale</span><h2 class="h2">Compute at the edge. <span class="metal">Send events, not video.</span></h2><p class="lede">Feeds share no state, so the system grows by adding workers. <b>Today:</b> one feed per browser tab, limited by that laptop's GPU. <b>For Hyderabad:</b> the same pipeline on GPU boxes near the cameras.</p></div>
+    <div class="tiers reveal">
+      <div class="tier"><b>Cameras and drones</b><span>city CCTV, police drones, body cameras</span><div class="w">RTSP · RTMP</div></div>
+      <div class="tier hot"><b>Edge nodes</b><span>a GPU box per police station or junction cluster runs detect, protect, match</span><div class="w">video stays here</div></div>
+      <div class="tier"><b>City event bus</b><span>events, snapshots and places into one incident store with a map index</span><div class="w">bytes per event</div></div>
+      <div class="tier"><b>Who sees it</b><span>command centre wall, police-station screens, field officers' phones</span><div class="w">one shared map</div></div>
+    </div>
+    <div class="lab">
+      <div class="surface pad reveal">
+        <h3 style="font:700 22px/1.1 var(--disp);font-stretch:110%;margin:0 0 18px">Sizing lab</h3>
+        <div class="ctrl"><label for="cam">Cameras <output id="camO">10,000</output></label><input type="range" id="cam" min="100" max="30000" step="100" value="10000"></div>
+        <div class="ctrl"><label for="fps">Frames sampled per camera per second <output id="fpsO">2</output></label><input type="range" id="fps" min="1" max="10" step="1" value="2"></div>
+        <div class="ctrl"><label for="gpu">Frames one GPU processes per second <output id="gpuO">400</output></label><input type="range" id="gpu" min="100" max="1500" step="50" value="400"><div class="ass">Assumed; to be benchmarked on real hardware first.</div></div>
+        <div class="ctrl"><label for="mbps">Video bitrate per camera, Mbps <output id="mbpsO">3</output></label><input type="range" id="mbps" min="1" max="8" step="0.5" value="3"><div class="ass">Typical 1080p H.264 range; assumed.</div></div>
+      </div>
+      <div class="out reveal" style="--d:.08s">
+        <div class="ob"><small>Edge GPUs needed</small><b class="metal" id="oG">50</b><span>cameras &times; frames per second &divide; frames per GPU per second, rounded up</span></div>
+        <div class="ob"><small>Video kept at the edge</small><b class="metal" id="oV">30 Gbps</b><span>bandwidth that never has to reach the command centre</span></div>
+        <div class="ob"><small>Events to the centre, if each camera sends one 2 KB event a minute</small><b class="metal" id="oE">2.7 Mbps</b><span>assumed event rate; real rates depend on how busy the scene is</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="privacy">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Privacy by design</span><h2 class="h2">Private by default, <span class="metal">not as an add-on.</span></h2><p class="lede">Built around the purpose-limitation and data-minimisation principles of India's <b>Digital Personal Data Protection Act, 2023</b>.</p></div>
+    <div class="priv">
+      <article class="surface pv reveal"><svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="4"/><path d="M6 16h28M6 24h28M16 6v28M24 6v28"/></svg><h3>Pixelated by default</h3><p>Every face in every frame is blurred unless it matches an active search.</p></article>
+      <article class="surface pv reveal" style="--d:.06s"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="11" rx="12" ry="4"/><path d="M8 11v18c0 2.2 5.4 4 12 4s12-1.8 12-4V11"/><path d="M6 34 34 6"/></svg><h3>No face database</h3><p>One consented reference per search. No mass enrolment, nothing kept after the search ends.</p></article>
+      <article class="surface pv reveal" style="--d:.12s"><svg viewBox="0 0 40 40"><circle cx="20" cy="13" r="6"/><path d="M8 34c1.5-7 6.5-10 12-10s10.5 3 12 10"/></svg><h3>A human decides</h3><p>A match is a lead. An officer verifies in person before anyone is approached.</p></article>
+      <article class="surface pv reveal" style="--d:.18s"><svg viewBox="0 0 40 40"><path d="M10 6h16l6 6v22H10z"/><path d="M15 18h12M15 24h12M15 30h8"/></svg><h3>Audit trail, next</h3><p>Who searched, when and why, recorded for every search before any real deployment.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="proof">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Proof</span><h2 class="h2">The engine behind this <span class="metal">has already won once.</span></h2></div>
+    <div class="proof">
+      <article class="surface pad trophy reveal">
+        <div class="pl metal">1<sup>st</sup></div>
+        <div><h3 style="font:700 24px/1.15 var(--disp);font-stretch:110%;margin:0 0 8px">NASA Space Apps Challenge 2026, Warangal local event</h3><p style="margin:0;color:var(--soft)">Team Ace Azael won with ATLAS EARTH, built on the same ATLAS base, for the challenge "Be An Earth System Trend Detective!"</p></div>
+      </article>
+      <article class="surface pad reveal" style="--d:.08s">
+        <div class="bign metal" style="font-size:clamp(64px,8vw,112px)">&minus;0.70</div>
+        <p style="margin:12px 0 0;color:var(--soft)"><b style="color:#fff;font-weight:500">MJ/m&sup2; per day, per decade:</b> the fall in Hyderabad's surface sunlight from 1996 to 2025 that ATLAS EARTH found in NASA POWER data, with every statistic checked against SciPy. The same rule runs here: compute from the official source, and let the AI explain only what the source shows. Next, that trend engine becomes the predict layer for heat and rain risk per district.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="stack">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Built with</span><h2 class="h2">Open models, official data, <span class="metal">honest licences.</span></h2></div>
+    <div class="stack" id="stackGrid"></div>
+    <p class="tm">Product and data names belong to their owners and are used here only to say what Nayan Command is built with. No endorsement by NDMA, NASA, Esri, Google or any other organisation is implied. Nayan Command is a student prototype by Team Ace Azael.</p>
+  </div>
+</section>
+
+<section class="blk" id="road">
+  <div class="wrap">
+    <div class="head reveal"><span class="tagline-s">Roadmap</span><h2 class="h2">What is built, <span class="metal">and what comes next.</span></h2></div>
+    <div class="road">
+      <article class="surface rd reveal"><span class="st ok fcard" style="display:inline-block;font:500 11.5px/1 var(--mono);padding:5px 8px;border-radius:999px">Built</span><h3>Today</h3><ul><li>Camera and drone nodes on a satellite map</li><li>Crowd-density alerts</li><li>Missing-person face search with pixelation</li><li>Live NDMA SACHET alerts, 763 districts mapped</li><li>Incident log with CSV export</li></ul></article>
+      <article class="surface rd reveal" style="--d:.06s"><span class="st nx" style="display:inline-block;font:500 11.5px/1 var(--mono);padding:5px 8px;border-radius:999px">Next 30 days</span><h3>Real streams</h3><ul><li>RTSP and drone RTMP gateway</li><li>Police jurisdiction boundaries on the map</li><li>Search audit trail</li></ul></article>
+      <article class="surface rd reveal" style="--d:.12s"><span class="st nx" style="display:inline-block;font:500 11.5px/1 var(--mono);padding:5px 8px;border-radius:999px">Next 90 days</span><h3>Pilot</h3><ul><li>One police station's cameras</li><li>Measured face-search false-match rate</li><li>Shared multi-screen control room</li><li>Heat and rain predict layer from NASA POWER</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section class="blk" id="faq" style="padding-top:40px">
+  <div class="wrap">
+    <div class="head reveal" style="text-align:center;margin-left:auto;margin-right:auto"><span class="tagline-s">FAQ</span><h2 class="h2" style="margin-left:auto;margin-right:auto">Questions the jury <span class="metal">will ask.</span></h2></div>
+    <div class="faq" id="faqList"></div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <div class="term reveal" id="term">
+    <div class="term-glow"></div>
+    <div class="tt">
+      <div><span class="tagline-s">Nayan Command · CipherCop 2026, Topic 1</span><h2 class="h2">One map. Every feed. <span class="metal">Only what the source shows.</span></h2><p class="lede">Team Ace Azael, ACE Engineering College, Hyderabad: Victor Isaac, Sunil Dehru, Sri Charan, Avinash.</p></div>
+      <div class="links">
+        <a href="https://atlas-live-xi.vercel.app/command.html">Command view, live demo <span>/command.html</span></a>
+        <a href="https://atlas-live-xi.vercel.app">Live site, alert desk <span>atlas-live-xi.vercel.app</span></a>
+        <a href="https://github.com/victorisaacchinta-eng/atlas-live">Source code <span>GitHub</span></a>
+        <a href="https://atlas-ace-azael.vercel.app">ATLAS EARTH, NASA Space Apps <span>atlas-ace-azael.vercel.app</span></a>
+      </div>
+    </div>
+    <div class="band" aria-label="Facts">
+      <div><small>IST now</small><b id="clock">--:--:--</b></div>
+      <div><small>SACHET alerts, 1 Dec 9:45 am</small><b>7 in force</b></div>
+      <div><small>LGD districts mapped</small><b>763</b></div>
+      <div><small>Frames uploaded</small><b>0</b></div>
+    </div>
+    <div class="legal"><span>&copy; 2026 Team Ace Azael · student prototype · data: NDMA SACHET, NASA POWER</span><a href="#top">Back to top &uarr;</a></div>
+  </div>
+</footer>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad = (n) => String(n).padStart(2, '0');
+
+  const ICONS = {
+    cam: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+    grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    drone: '<circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2"/>',
+    scan: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M7 12h10"/>',
+    pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    stream: '<path d="M4 12a8 8 0 0 1 16 0"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="12" r="1.5"/>',
+    face: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M9 15c1.7 1.3 4.3 1.3 6 0"/>',
+    dots: '<circle cx="6" cy="8" r="1"/><circle cx="12" cy="6" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/><circle cx="12" cy="18" r="1"/><path d="M6 8l6-2 6 2M8 14l4 4 4-4"/>',
+    print: '<path d="M4 12a8 8 0 0 1 16 0M7 12a5 5 0 0 1 10 0M10 12a2 2 0 0 1 4 0"/><path d="M4 16h16M7 19h10"/>',
+    match: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+    rss: '<path d="M5 19a1 1 0 1 0 0-.01M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14"/>',
+    place: '<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
+    text: '<path d="M4 6h16M4 11h16M4 16h10"/>',
+    check: '<path d="M4 12l5 5L20 6"/>',
+    layers: '<path d="M12 3 21 8l-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    near: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/>',
+    csv: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h5"/>',
+    sat: '<path d="M5 19 19 5"/><rect x="2" y="13" width="6" height="6" rx="1" transform="rotate(-45 5 16)"/><rect x="13" y="2" width="6" height="6" rx="1" transform="rotate(-45 16 5)"/>'
+  };
+  const GLYPHS = [
+    '<rect x="8" y="15" width="26" height="18" rx="3"/><path d="M34 21l8-5v16l-8-5"/>',
+    '<circle cx="12" cy="12" r="5"/><circle cx="36" cy="12" r="5"/><circle cx="12" cy="36" r="5"/><circle cx="36" cy="36" r="5"/><rect x="19" y="19" width="10" height="10" rx="2"/>',
+    '<circle cx="24" cy="24" r="17"/><circle cx="18" cy="21" r="2"/><circle cx="30" cy="21" r="2"/><path d="M17 30c4 3 10 3 14 0"/>',
+    '<circle cx="24" cy="24" r="3"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="17" stroke-dasharray="3 4"/>',
+    '<path d="M6 14l12-6 12 6 12-6v26l-12 6-12-6-12 6z"/><path d="M18 8v26M30 14v26"/>'
+  ];
+  const MODES = [
+    { name: 'CCTV', role: 'Surveillance node', state: 'Working today', tag: 'Every camera becomes a node on the map.',
+      desc: 'A laptop camera, a USB camera or recorded CCTV footage is read frame by frame. People and vehicles are counted on the device and a crowd alert pins itself on the map when the count stays above the limit.',
+      hud: ['Classes', 80, '', 'Sampled', 5, 'fps', 'Uploaded', 0, 'frames'],
+      theme: { c1: '#F39C1F', c2: '#FFD08A', c3: '#FFF4E3', bg2: '#2A1A06' },
+      ab: [['cam', 'Count', 'People and vehicles counted every frame sampled, with COCO-SSD running on the laptop GPU.'], ['grid', 'Pixelate', 'Every face in the frame is pixelated by default before anything is shown or saved.'], ['bell', 'Crowd alert', 'When the people count stays at or above the limit for three checks, an incident is pinned at the camera.'], ['list', 'Log', 'Each incident is logged with its time, its node, its place and a blurred frame, and exports as CSV.']] },
+    { name: 'DRONE', role: 'Aerial node', state: 'Working today, live stream next', tag: 'Eyes above the crowd, pinned where they fly.',
+      desc: 'Drone video and stills run through the same pipeline as CCTV. Every scan is geotagged to the drone node. In production the pilot app pushes an RTMP stream and GPS telemetry places each detection.',
+      hud: ['Inputs', 2, '', 'Stream', 0, 'RTMP', 'Uploaded', 0, 'frames'],
+      theme: { c1: '#5B9BFF', c2: '#B5D0FF', c3: '#EEF4FF', bg2: '#0E1E3D' },
+      ab: [['drone', 'Footage', 'Load drone video or a still; it is read with the same detectors as CCTV.'], ['scan', 'Scan', 'Counts people, vehicles and faces in a drone frame and logs a drone-scan incident.'], ['pin', 'Geotag', 'Detections take the drone node’s place on the map; with telemetry, the drone’s live GPS.'], ['stream', 'Live stream', 'Production path: RTMP from the pilot app through a media gateway into the same pipeline.']] },
+    { name: 'FACE', role: 'Missing-person search', state: 'Working today', tag: 'Find one face in a crowd. Blur everyone else.',
+      desc: 'One consented reference photo, or a face captured from the feed, becomes a 128-number face print. Every face in the feed is compared with it; a close match is shown unblurred and logged as a lead for an officer to verify.',
+      hud: ['LFW', 99.38, '%', 'Print', 128, 'dims', 'Match', 0.5, '<'],
+      theme: { c1: '#3ECF7A', c2: '#A6EFC5', c3: '#ECFFF4', bg2: '#0A2A19' },
+      ab: [['face', 'Detect', 'Tiny Face Detector, 190 KB, finds a box around each face.'], ['dots', 'Align', '68-point landmark network, 350 KB, finds eyes, nose, mouth and jaw.'], ['print', 'Face print', 'ResNet-34-like network, 6.2 MB, turns each face into 128 numbers.'], ['match', 'Match', 'Distance to the reference under 0.50 flags a possible match. A lead, never an identification.']] },
+    { name: 'ALERTS', role: 'Official disaster alerts', state: 'Live', tag: 'Official alerts, so rumours lose.',
+      desc: 'NDMA SACHET alerts are read live from their CAP documents, placed by LGD district code and explained in plain words beside the alert as issued, in Telugu, Hindi and English. Nothing is added that the alert does not say.',
+      hud: ['In force', 7, '', 'Districts', 763, '', 'CAP docs', 100, 'kept'],
+      theme: { c1: '#FF5A4E', c2: '#FFB2AA', c3: '#FFF0EE', bg2: '#35100C' },
+      ab: [['rss', 'Read', 'SACHET RSS index, then each CAP 1.2 alert document, cached with ETags.'], ['place', 'Place', 'LGD district codes map every alert to one of 763 districts.'], ['text', 'Explain', 'Plain words beside the alert as issued; every change listed; empty fields say not specified.'], ['check', 'Check a forward', 'Experimental: a forwarded message checked against official sources, four verdicts only.']] },
+    { name: 'MAP', role: 'Command map', state: 'Working today', tag: 'One map. One log. Every feed.',
+      desc: 'Camera nodes, drone scans, crowd alerts, possible matches and official alerts sit on one satellite map. Each node shows the nearest official alert, and the incident log exports as CSV.',
+      hud: ['Layers', 3, '', 'Basemaps', 2, '', 'Radius', 75, 'km'],
+      theme: { c1: '#C9CED6', c2: '#E9ECF0', c3: '#FFFFFF', bg2: '#1C1F24' },
+      ab: [['pin', 'Pin', 'Every event is pinned at its node’s place, with time and a frame.'], ['near', 'Nearest alert', 'The nearest official SACHET alert within 75 km is shown for each node.'], ['csv', 'Export', 'The incident log exports as CSV for the duty officer’s report.'], ['sat', 'Basemaps', 'Esri satellite imagery or OpenStreetMap streets, switchable.']] }
+  ];
+  const svg24 = (g) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + g + '</svg>';
+  const svg48 = (g) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + g + '</svg>';
+
+  /* rail */
+  const rail = $('#rail');
+  const items = MODES.map((m, i) => {
+    const b = document.createElement('button');
+    b.className = 'ri'; b.style.setProperty('--ac', m.theme.c1);
+    b.setAttribute('aria-label', m.name + ', ' + m.role);
+    b.innerHTML = '<span class="t"><small>' + pad(i + 1) + '</small><b>' + m.name + '</b><span class="bar"><i></i></span></span><span class="g">' + svg48(GLYPHS[i]) + '</span>';
+    b.addEventListener('click', () => go(i));
+    rail.appendChild(b);
+    return b;
+  });
+  let th = '';
+  for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r1 = i % 5 === 0 ? 180 : 184; th += '<line x1="' + (200 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (200 + Math.sin(a) * r1).toFixed(1) + '" x2="' + (200 + Math.cos(a) * 188).toFixed(1) + '" y2="' + (200 + Math.sin(a) * 188).toFixed(1) + '" stroke-width="' + (i % 5 === 0 ? 1.2 : .6) + '"/>'; }
+  $('#ticks').innerHTML = th;
+
+  /* content */
+  let cur = 0;
+  function showAb(k) {
+    const a = MODES[cur].ab[k];
+    $('#adn').textContent = a[1]; $('#add').textContent = a[2];
+    document.querySelectorAll('.ab').forEach((el, j) => el.classList.toggle('sel', j === k));
+  }
+  function fill(i) {
+    const m = MODES[i];
+    $('#mnum').textContent = pad(i + 1);
+    $('#mtag').textContent = m.tag; $('#mrole').textContent = m.role; $('#mstate').textContent = m.state; $('#mdesc').textContent = m.desc;
+    const w = $('#abs');
+    w.innerHTML = m.ab.map((a) => '<button class="ab" aria-label="' + a[1] + '"><span class="ic">' + svg24(ICONS[a[0]]) + '</span><span class="k">' + a[1] + '</span></button>').join('');
+    w.querySelectorAll('.ab').forEach((el, k) => { el.addEventListener('mouseenter', () => showAb(k)); el.addEventListener('focus', () => showAb(k)); el.addEventListener('click', () => showAb(k)); });
+    showAb(0);
+  }
+  function scramble(el, text) {
+    if (reduce) { el.textContent = text; return; }
+    const ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', t0 = performance.now();
+    (function st(now) { const p = Math.min(1, (now - t0) / 650); let o = ''; for (let k = 0; k < text.length; k++) o += p * text.length > k + .2 ? text[k] : ch[(Math.random() * ch.length) | 0]; el.textContent = o; if (p < 1) requestAnimationFrame(st); })(t0);
+  }
+  function countTo(el, to, unit) {
+    const dec = to % 1 ? 2 : 0, t0 = performance.now();
+    (function st(now) { const p = reduce ? 1 : Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - p, 3); el.innerHTML = (to * e).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (unit ? '<small>' + unit + '</small>' : ''); if (p < 1) requestAnimationFrame(st); })(t0);
+  }
+  function chrome(i) {
+    const m = MODES[i];
+    for (const k in m.theme) root.style.setProperty('--' + k, m.theme[k]);
+    items.forEach((n, k) => n.classList.toggle('on', k === i));
+    $('#cnt').textContent = pad(i + 1);
+    for (let k = 0; k < 3; k++) { $('#hk' + k).textContent = m.hud[k * 3]; countTo($('#hv' + k), m.hud[k * 3 + 1], m.hud[k * 3 + 2]); }
+    $('#hudTl').textContent = i === 1 ? 'NODE DRONE-01 · GEOTAGGED' : i === 3 ? 'FEED NDMA SACHET · CAP 1.2' : i === 4 ? 'MAP HYDERABAD · ONE INCIDENT LOG' : i === 2 ? 'SEARCH ACTIVE · ONE CONSENTED REFERENCE' : 'NODE CAM-01 · TGiCCC, BANJARA HILLS';
+    setColors(m.theme);
+  }
+  const ci = $('#ci');
+  let elapsed = 0;
+  function go(i) {
+    i = (i + MODES.length) % MODES.length;
+    if (i === cur) return;
+    cur = i; elapsed = 0;
+    chrome(i); shape = i; kick();
+    ci.classList.remove('in'); ci.classList.add('out');
+    setTimeout(() => { fill(i); ci.classList.remove('out'); void ci.offsetWidth; ci.classList.add('in'); scramble($('#mname'), MODES[i].name); }, 280);
+  }
+
+  /* swarm */
+  const cv = $('#swarm'), ctx = cv.getContext('2d'), stage = $('#top'), visual = $('#visual');
+  const N = innerWidth < 700 ? 320 : 520;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function sNodes() { const o = [], C = []; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; C.push(k === 0 ? [0, 0, 0] : [Math.cos(a) * .72, rnd(-.08, .08), Math.sin(a) * .72]); } for (let i = 0; i < N; i++) { const c = C[i % 7], r = i % 7 === 0 ? .2 : .13, u = rnd(-1, 1), t = rnd(0, Math.PI * 2), s = Math.sqrt(1 - u * u); o.push([c[0] + r * s * Math.cos(t), c[1] + r * u, c[2] + r * s * Math.sin(t)]); } return o; }
+  function sOrbit() { const o = [], core = Math.floor(N * .5); for (let i = 0; i < core; i++) { const y = 1 - (i / (core - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; o.push([Math.cos(t) * r * .42, y * .42, Math.sin(t) * r * .42]); } for (let i = core; i < N; i++) { const k = i % 3, a = Math.random() * Math.PI * 2, rr = [.78, .95, 1.1][k]; let p = [Math.cos(a) * rr, rnd(-.015, .015), Math.sin(a) * rr]; const tilt = [.5, -.35, .15][k], c = Math.cos(tilt), s = Math.sin(tilt); p = [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; o.push(p); } return o; }
+  function sFace() { const o = [], head = Math.floor(N * .82); for (let i = 0; i < head; i++) { const y = 1 - (i / (head - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; o.push([Math.cos(t) * r * .58, y * .82, Math.sin(t) * r * .6]); } for (let i = head; i < N; i++) { const e = i % 2 ? .2 : -.2, a = Math.random() * Math.PI * 2, rr = rnd(0, .08); o.push([e + Math.cos(a) * rr, .16 + Math.sin(a) * rr * .6, .6]); } return o; }
+  function sRipple() { const o = [], rings = 7, rad = [], cnt = []; let sum = 0; for (let k = 0; k < rings; k++) { rad.push(.14 + k * .15); sum += rad[k]; } for (let k = 0; k < rings; k++) cnt.push(Math.round((N - 16) * rad[k] / sum)); for (let k = 0; k < rings; k++) for (let j = 0; j < cnt[k]; j++) { const a = j / cnt[k] * Math.PI * 2 + k * .3; o.push([Math.cos(a) * rad[k], 0, Math.sin(a) * rad[k]]); } while (o.length < N) o.push([rnd(-.03, .03), rnd(-.45, .45), rnd(-.03, .03)]); return o.slice(0, N); }
+  function sGrid() { const o = [], side = Math.floor(Math.sqrt(N * .8)); for (let x = 0; x < side; x++) for (let z = 0; z < side; z++) o.push([(x / (side - 1) * 2 - 1) * .95, rnd(-.01, .01), (z / (side - 1) * 2 - 1) * .95]); const pins = [[-.4, -.3], [.35, .2], [.1, -.55], [-.55, .45], [.6, -.2]]; let k = 0; while (o.length < N) { const p = pins[k % pins.length]; o.push([p[0] + rnd(-.015, .015), -(k % 18) / 18 * .55, p[1] + rnd(-.015, .015)]); k++; } return o.slice(0, N); }
+  const SHAPES = [sNodes, sOrbit, sFace, sRipple, sGrid].map((fn) => {
+    const pts = fn(), T = new Float32Array(N * 3);
+    pts.forEach((p, i) => { T[i * 3] = p[0]; T[i * 3 + 1] = p[1]; T[i * 3 + 2] = p[2]; });
+    const NB = new Int16Array(N * 2).fill(-1);
+    for (let i = 0; i < N; i++) { let b1 = -1, b2 = -1, d1 = 1e9, d2 = 1e9; const x = T[i * 3], y = T[i * 3 + 1], z = T[i * 3 + 2]; for (let j = 0; j < N; j++) { if (j === i) continue; const dx = T[j * 3] - x, dy = T[j * 3 + 1] - y, dz = T[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < d1) { d2 = d1; b2 = b1; d1 = d; b1 = j; } else if (d < d2) { d2 = d; b2 = j; } } NB[i * 2] = b1; NB[i * 2 + 1] = b2; }
+    return { T, NB };
+  });
+  const P = new Float32Array(N * 3), V = new Float32Array(N * 3), K = new Float32Array(N), SX = new Float32Array(N), SY = new Float32Array(N), SS = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, b = Math.acos(rnd(-1, 1)), r = rnd(1.5, 3); P[i * 3] = Math.sin(b) * Math.cos(a) * r; P[i * 3 + 1] = Math.cos(b) * r; P[i * 3 + 2] = Math.sin(b) * Math.sin(a) * r; K[i] = rnd(.012, .04); }
+  let shape = 0;
+  const pulses = [];
+  function kick() { for (let k = 0; k < N * 3; k++) V[k] += rnd(-.06, .06); pulses.length = 0; }
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  let col = { c1: hex('#F39C1F'), c2: hex('#FFD08A'), c3: hex('#FFF4E3') }, tcol = { c1: col.c1.slice(), c2: col.c2.slice(), c3: col.c3.slice() };
+  function setColors(t) { tcol = { c1: hex(t.c1), c2: hex(t.c2), c3: hex(t.c3) }; }
+  const rgb = (c) => (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0);
+  function sprite(core, mid, edge) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + core + ',1)'); gr.addColorStop(.16, 'rgba(' + mid + ',.9)'); gr.addColorStop(.42, 'rgba(' + edge + ',.2)'); gr.addColorStop(1, 'rgba(' + edge + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; }
+  let sA, sB, sKey = '';
+  function sprites() { const key = rgb(col.c1) + rgb(col.c2) + rgb(col.c3); if (key === sKey) return; sKey = key; sA = sprite(rgb(col.c2), rgb(col.c1), rgb(col.c1)); sB = sprite(rgb(col.c3), rgb(col.c3), rgb(col.c2)); }
+  let W = 0, H = 0, DPR = 1, CX = 0, CY = 0, R = 200;
+  function resize() { const sr = stage.getBoundingClientRect(), vr = visual.getBoundingClientRect(); DPR = Math.min(devicePixelRatio || 1, 2); W = sr.width; H = sr.height; cv.width = W * DPR; cv.height = H * DPR; CX = vr.left - sr.left + vr.width / 2; CY = vr.top - sr.top + vr.height / 2; R = Math.min(vr.width, vr.height) * .36; }
+  const ro = new ResizeObserver(resize); ro.observe(stage);
+  let tmx = 0, tmy = 0, mx = 0, my = 0, px = -9999, py = -9999;
+  addEventListener('mousemove', (e) => { tmx = (e.clientX / innerWidth - .5) * 2; tmy = (e.clientY / innerHeight - .5) * 2; const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; });
+  document.addEventListener('mouseleave', () => { px = py = -9999; });
+  let heroOn = true, paused = false, last = performance.now(), rot = 0;
+  const heroIO = new IntersectionObserver((es) => { heroOn = es[0].isIntersecting; }, { threshold: .05 }); heroIO.observe(stage);
+  const AUTO = 9000;
+  function frame(now) {
+    const dt = Math.min(50, now - last); last = now;
+    if (!heroOn) { requestAnimationFrame(frame); return; }
+    const t = now * .001;
+    if (!paused && !reduce) { elapsed += dt; if (elapsed >= AUTO) go(cur + 1); }
+    items.forEach((n, k) => { n.querySelector('.bar i').style.width = k === cur ? Math.min(100, elapsed / AUTO * 100) + '%' : '0'; });
+    for (const k of ['c1', 'c2', 'c3']) for (let c = 0; c < 3; c++) col[k][c] += (tcol[k][c] - col[k][c]) * .05;
+    sprites();
+    mx += (tmx - mx) * .04; my += (tmy - my) * .04;
+    rot += dt * (reduce ? .00004 : .00016);
+    const ry = rot + mx * .5, rx = .32 + my * .3, cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+    const S = SHAPES[shape], T = S.T, NB = S.NB, FOV = 3.2;
+    for (let i = 0; i < N; i++) {
+      const i3 = i * 3; let tx = T[i3], ty = T[i3 + 1], tz = T[i3 + 2];
+      if (shape === 3) ty += .07 * Math.sin(Math.hypot(tx, tz) * 13 - t * 2.6);
+      tx += Math.sin(t * 1.1 + i * 1.7) * .01; ty += Math.cos(t * 1.3 + i) * .01;
+      V[i3] = V[i3] * .86 + (tx - P[i3]) * K[i]; V[i3 + 1] = V[i3 + 1] * .86 + (ty - P[i3 + 1]) * K[i]; V[i3 + 2] = V[i3 + 2] * .86 + (tz - P[i3 + 2]) * K[i];
+      P[i3] += V[i3]; P[i3 + 1] += V[i3 + 1]; P[i3 + 2] += V[i3 + 2];
+      const x = P[i3], y = P[i3 + 1], z = P[i3 + 2], x1 = x * cy - z * sy, z1 = x * sy + z * cy, y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, s = FOV / (FOV + z2);
+      let X = CX + x1 * R * s, Y = CY + y2 * R * s;
+      const dx = X - px, dy = Y - py, d2 = dx * dx + dy * dy;
+      if (d2 < 14400) { const d = Math.sqrt(d2) || 1, f = (1 - d / 120) * 24; X += dx / d * f; Y += dy / d * f; }
+      SX[i] = X; SY[i] = Y; SS[i] = s;
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, R * 1.25); g.addColorStop(0, 'rgba(' + rgb(col.c1) + ',.2)'); g.addColorStop(1, 'rgba(' + rgb(col.c1) + ',0)'); ctx.fillStyle = g; ctx.fillRect(CX - R * 1.3, CY - R * 1.3, R * 2.6, R * 2.6);
+    const ml = R * .34, ml2 = ml * ml;
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const j = NB[i * 2 + k]; if (j < 0) continue; const dx = SX[j] - SX[i], dy = SY[j] - SY[i]; if (dx * dx + dy * dy < ml2) { ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[j], SY[j]); } }
+    ctx.strokeStyle = 'rgba(' + rgb(col.c1) + ',.2)'; ctx.lineWidth = .7; ctx.stroke();
+    const sc = Math.max(.6, Math.min(1.3, R / 250));
+    for (let i = 0; i < N; i++) { const s = SS[i], hub = i % 23 === 0, a = Math.max(.12, Math.min(1, .25 + (s - .76) / .55 * .75)), size = (hub ? 20 : 10) * s * sc; ctx.globalAlpha = hub ? Math.min(1, a + .2) : a; ctx.drawImage(hub ? sB : sA, SX[i] - size / 2, SY[i] - size / 2, size, size); }
+    if (!reduce) {
+      while (pulses.length < 30) { const a = (Math.random() * N) | 0, b = NB[a * 2 + (Math.random() < .5 ? 0 : 1)]; if (b >= 0) pulses.push({ a, b, p: 0, sp: rnd(.012, .03), h: (Math.random() * 6) | 0 }); else break; }
+      ctx.globalAlpha = 1;
+      for (let k = pulses.length - 1; k >= 0; k--) { const q = pulses[k]; q.p += q.sp * dt / 16; if (q.p >= 1) { if (q.h-- > 0) { const nb = NB[q.b * 2 + (Math.random() < .5 ? 0 : 1)]; q.a = q.b; q.b = nb >= 0 ? nb : q.a; q.p = 0; } else { pulses.splice(k, 1); continue; } } const x = SX[q.a] + (SX[q.b] - SX[q.a]) * q.p, y = SY[q.a] + (SY[q.b] - SY[q.a]) * q.p, s = 13 * sc; ctx.drawImage(sB, x - s / 2, y - s / 2, s, s); }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  }
+  $('#prev').addEventListener('click', () => go(cur - 1));
+  $('#next').addEventListener('click', () => go(cur + 1));
+  addEventListener('keydown', (e) => { if (!heroOn || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+  [$('.content'), rail].forEach((el) => { el.addEventListener('mouseenter', () => { paused = true; }); el.addEventListener('mouseleave', () => { paused = false; }); });
+  let tsx = null;
+  visual.addEventListener('touchstart', (e) => { tsx = e.touches[0].clientX; }, { passive: true });
+  visual.addEventListener('touchend', (e) => { if (tsx === null) return; const d = e.changedTouches[0].clientX - tsx; if (Math.abs(d) > 45) go(cur + (d < 0 ? 1 : -1)); tsx = null; });
+
+  /* marquee duplicate */
+  const tr = $('#track'); tr.innerHTML += tr.innerHTML;
+
+  /* stack wall */
+  const STACK = [
+    ['TF', 'TensorFlow.js', 'Runs every model on the GPU through WebGL', 'Apache-2.0', 0],
+    ['fa', 'face-api.js', 'Face detection, landmarks, 128-number face prints', 'MIT', 0],
+    ['SSD', 'COCO-SSD', 'People and vehicle detection, 80 classes', 'Apache-2.0', 0],
+    ['Lf', 'Leaflet', 'The command map', 'BSD-2-Clause', 0],
+    ['NDMA', 'NDMA SACHET', 'Official disaster alerts, CAP 1.2', 'Government of India public alerts', 1],
+    ['LGD', 'LGD codes', 'Local Government Directory district codes, 763 mapped', 'Government of India', 1],
+    ['Esri', 'Esri World Imagery', 'Satellite basemap', 'Esri terms of use', 1],
+    ['OSM', 'OpenStreetMap', 'Street basemap and newer district points', 'ODbL', 1],
+    ['NASA', 'NASA POWER', 'Climate data behind ATLAS EARTH', 'NASA open data', 1],
+    ['3js', 'Three.js', 'The 3D globe on the alert desk', 'MIT', 0],
+    ['TS', 'TypeScript and Vite', 'The app and its build', 'Apache-2.0 · MIT', 0],
+    ['Vc', 'Vercel', 'Hosting and serverless alert reader', 'Hosting provider', 0]
+  ];
+  $('#stackGrid').innerHTML = STACK.map((s, i) => '<div class="tile reveal" style="--d:' + (i % 4 * .05) + 's"><span class="mk' + (s[4] ? ' dk' : '') + '" aria-hidden="true">' + s[0] + '</span><div><b>' + s[1] + '</b><span>' + s[2] + '</span><em>' + s[3] + '</em></div></div>').join('');
+
+  /* faq */
+  const FAQ = [
+    ['Is the facial recognition real?', 'Yes. It is real face matching with face-api.js: a face detector, a 68-point landmark network and a ResNet-34-like network that turns each face into 128 numbers. A face counts as a possible match when its distance to the reference is under 0.50. It runs in the browser on the laptop GPU.'],
+    ['How accurate is it?', 'The recognition model’s published accuracy on the LFW benchmark is 99.38%. On real CCTV it will be lower because of distance, angles, masks and night footage. We have not measured it on field footage yet, so every hit is treated as a lead that an officer verifies in person.'],
+    ['How do CCTV and drone feeds get in?', 'Today: the laptop camera, recorded CCTV or drone video, and drone stills. In production: cameras stream RTSP and drones push RTMP into a media gateway such as FFmpeg or MediaMTX, which hands frames to the same pipeline. Drone GPS telemetry geotags each detection.'],
+    ['How much can run in parallel?', 'Feeds share no state, so every feed is its own worker. Today that is one feed per browser tab, limited by that device’s GPU. On edge GPU boxes, capacity is cameras times frames sampled per second divided by what one GPU can process, which the sizing lab above lets you try.'],
+    ['How does it scale to a city like Hyderabad?', 'Inference runs near the cameras, on GPU boxes per police station or junction cluster. Only events, a few hundred bytes each with an optional blurred snapshot, travel to a city event bus and the command map. Adding cameras adds edge nodes; the centre only grows with events.'],
+    ['What about privacy?', 'Every face is pixelated by default. There is no face database: one consented reference per search, nothing kept after it ends. Video stays on the device or edge node. A full audit trail of who searched, when and why is the next step before any deployment.'],
+    ['Why are disaster alerts in a policing tool?', 'During floods and storms, rumours drive crowds and crowds become law-and-order problems. Putting official NDMA alerts on the same map as the cameras lets the control room act on the official warning, not the forwarded video.'],
+    ['What is built and what is not?', 'Built: camera and drone nodes, crowd alerts, missing-person face search with pixelation, live SACHET alerts on a satellite map and the incident log. Not yet: live RTSP or drone streams, a shared multi-screen backend, a search audit trail and measured field accuracy.']
+  ];
+  const fl = $('#faqList');
+  fl.innerHTML = FAQ.map((f, i) => '<div class="q reveal" style="--d:' + (i * .04) + 's"><button aria-expanded="false">' + f[0] + '<span class="pl2" aria-hidden="true"></span></button><div class="a"><div><p>' + f[1] + '</p></div></div></div>').join('');
+  fl.querySelectorAll('.q').forEach((q) => { const b = q.querySelector('button'); b.addEventListener('click', () => { const o = q.classList.toggle('open'); b.setAttribute('aria-expanded', o); }); });
+
+  /* sizing lab */
+  const fmt = (n) => n.toLocaleString('en-IN');
+  function lab() {
+    const c = +$('#cam').value, f = +$('#fps').value, g = +$('#gpu').value, m = +$('#mbps').value;
+    $('#camO').textContent = fmt(c); $('#fpsO').textContent = f; $('#gpuO').textContent = g; $('#mbpsO').textContent = m;
+    $('#oG').textContent = fmt(Math.ceil(c * f / g));
+    const v = c * m; $('#oV').textContent = v >= 1000 ? (v / 1000).toFixed(1) + ' Gbps' : v.toFixed(0) + ' Mbps';
+    const e = c * 2 * 1024 * 8 / 60 / 1e6; $('#oE').textContent = e >= 1 ? e.toFixed(1) + ' Mbps' : (e * 1000).toFixed(0) + ' kbps';
+  }
+  ['cam', 'fps', 'gpu', 'mbps'].forEach((id) => $('#' + id).addEventListener('input', lab));
+  lab();
+
+  /* reveal */
+  const rio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => rio.observe(el));
+
+  /* terminus */
+  const term = $('#term');
+  term.addEventListener('pointermove', (e) => { const r = term.getBoundingClientRect(); term.style.setProperty('--mx', (e.clientX - r.left) + 'px'); term.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  const clk = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const tick = () => { $('#clock').textContent = clk.format(new Date()); };
+  tick(); setInterval(tick, 1000);
+
+  /* init */
+  fill(0); chrome(0); resize();
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
