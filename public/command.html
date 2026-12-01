@@ -76,6 +76,31 @@
   #tAlert .btn { background: #fff; color: #8f1a13; border-color: #fff; font-weight: 600; flex: none; }
   #tAlert.lost { background: #2a1210; border-bottom-color: var(--red); }
   #tAlert.lost b { color: var(--red); }
+  #cAlert { position: fixed; top: 0; left: 0; right: 0; z-index: 8900; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #d9800f; color: #140c02; border-bottom: 2px solid #ffc46b; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+  #cAlert[hidden] { display: none; }
+  #tAlert:not([hidden]) ~ #cAlert { top: 80px; }
+  #cAlert .cn { font: 700 40px/1 var(--cond); min-width: 64px; text-align: center; }
+  #cAlert .tx { flex: 1; min-width: 0; }
+  #cAlert b { display: block; font: 700 24px/1 var(--cond); letter-spacing: .1em; }
+  #cAlert span { display: block; margin-top: 5px; font: 12.5px/1.35 var(--mono); }
+  #cAlert .btn { background: #140c02; color: #ffc46b; border-color: #140c02; font-weight: 600; flex: none; }
+  #cAlert.clear { background: #241a0c; color: var(--ink); border-bottom-color: var(--amber); }
+  #cAlert.clear b, #cAlert.clear .cn { color: var(--amber); }
+  #cAlert.clear .btn { background: var(--panel2); color: var(--ink); border-color: var(--line2); }
+  @media (prefers-reduced-motion: no-preference) { #cAlert:not(.clear) { animation: crowdbg 1.2s steps(2) infinite; } }
+  @keyframes crowdbg { 50% { background: #a85f05; } }
+  .feedbox.crowd::before { content: ""; position: absolute; inset: 0; border: 4px solid var(--amber); pointer-events: none; z-index: 1; }
+  .feedbox .cflag { position: absolute; bottom: 8px; left: 8px; background: var(--amber); color: #140c02; font: 700 12px/1 var(--mono); letter-spacing: .12em; padding: 7px 9px; border-radius: 3px; }
+  .feedbox .cflag[hidden] { display: none; }
+  #phoneBox { position: fixed; inset: 0; z-index: 9500; background: rgba(5,6,8,.78); display: grid; place-items: center; padding: 20px; }
+  #phoneBox[hidden] { display: none; }
+  #phoneBox .pbox { background: var(--panel); border: 1px solid var(--line2); border-radius: 6px; padding: 22px; width: min(440px, 100%); }
+  #phoneBox h3 { margin: 6px 0 6px; font: 600 24px/1.1 var(--cond); }
+  #phoneBox .qr { margin: 14px auto; width: 220px; height: 220px; background: #fff; padding: 10px; border-radius: 4px; }
+  #phoneBox .qr svg { width: 100%; height: 100%; display: block; }
+  #phoneBox .code { text-align: center; font: 700 30px/1 var(--mono); letter-spacing: .3em; color: var(--amber); }
+  #phoneBox .url { margin-top: 8px; text-align: center; font: 12px var(--mono); color: var(--mute); word-break: break-all; }
+  #phoneBox .pstat { margin-top: 12px; font: 13px var(--mono); color: var(--ink); text-align: center; }
   @media (prefers-reduced-motion: no-preference) { #tAlert:not(.lost) { animation: alarmbg 1s steps(2) infinite; } }
   @keyframes alarmbg { 50% { background: #8f1a13; } }
   .scanline { margin-top: 8px; font: 12px var(--mono); color: var(--mute); }
@@ -213,9 +238,10 @@
       <section class="card" aria-labelledby="feedTitle">
         <div class="kicker">01 · Live feed</div>
         <h2 id="feedTitle">Camera and drone node</h2>
-        <p class="help">Use this laptop's camera as a CCTV node, or load CCTV or drone footage. People and vehicles are counted on this device; faces are pixelated by default.</p>
+        <p class="help">Use this laptop's camera, or scan a QR code to stream any phone's camera here as a live CCTV node. Or load CCTV and drone footage. People and vehicles are counted on this device; faces are pixelated by default.</p>
         <div class="row">
           <button class="btn primary" id="btnCam" type="button">Start laptop camera</button>
+          <button class="btn" id="btnPhone" type="button">Connect phone camera</button>
           <label class="btn">Load video<input type="file" id="fileVideo" accept="video/*"></label>
           <label class="btn">Load drone image<input type="file" id="fileImage" accept="image/*"></label>
           <button class="btn" id="btnStop" type="button">Stop</button>
@@ -233,6 +259,7 @@
           <div class="empty" id="feedEmpty">No feed yet.<br>Start the camera or load footage.</div>
           <div class="tag" id="feedTag" hidden></div>
           <div class="tflag" id="tFlag" hidden>TARGET IN VIEW</div>
+          <div class="cflag" id="cFlag" hidden>CROWD ALERT</div>
           <video id="vid" class="hidden-video" playsinline muted></video>
         </div>
 
@@ -368,6 +395,23 @@
   <div class="tx"><b id="tHead">TARGET IN VIEW</b><span id="tSub"></span></div>
   <button class="btn" id="tAck" type="button">Acknowledge</button>
 </div>
+<div id="cAlert" role="alert" hidden>
+  <div class="cn" id="cNum">0</div>
+  <div class="tx"><b id="cHead">CROWD ALERT</b><span id="cSub"></span></div>
+  <button class="btn" id="cAck" type="button">Acknowledge</button>
+</div>
+<div id="phoneBox" role="dialog" aria-labelledby="phoneH" hidden>
+  <div class="pbox">
+    <div class="kicker">Phone as a CCTV node</div>
+    <h3 id="phoneH">Scan with the phone's camera</h3>
+    <p class="help">The phone opens a page that streams its camera straight to this console. Video goes phone to laptop over an encrypted WebRTC link; nothing is recorded.</p>
+    <div class="qr" id="phoneQr"></div>
+    <div class="code" id="phoneCode"></div>
+    <div class="url" id="phoneUrl"></div>
+    <div class="pstat" id="phoneStat">Waiting for the phone…</div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="phoneClose" type="button">Close</button></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
@@ -387,7 +431,7 @@
     running: false, mode: null, stream: null, objectUrl: null,
     node: { id: 'CAM-01', type: 'cctv', lat: HOME.lat, lon: HOME.lon },
     ref: null, thr: 8, maxDist: 0.45, blur: true, boxes: true,
-    objs: [], faces: [], over: 0, lastCrowd: 0, tOn: false, tLast: 0, sound: true,
+    objs: [], faces: [], over: 0, lastCrowd: 0, tOn: false, tLast: 0, sound: true, cOn: false, cPeak: 0, cFirst: 0, cLast: 0, peer: null, call: null,
     incidents: [], alerts: [], sachetAt: null, sachetOk: null,
   };
 
@@ -606,11 +650,12 @@
   function evaluate() {
     const { people, veh } = updateStats();
     const now = Date.now();
-    if (people >= S.thr) S.over++; else S.over = 0;
-    if (S.over >= 3 && now - S.lastCrowd > 30000) {
-      S.lastCrowd = now;
-      addIncident('crowd', 'Crowd density', people + ' people in frame (alert set at ' + S.thr + ')' + (veh ? ', ' + veh + ' vehicles' : ''), feed.toDataURL('image/jpeg', 0.6));
-    }
+    if (people >= S.thr) S.over = S.mode === 'image' ? 3 : S.over + 1; else S.over = 0;
+    if (S.over >= 3) {
+      S.cLast = now;
+      if (!S.cOn) raiseCrowd(people, veh);
+      else { S.cPeak = Math.max(S.cPeak, people); $('#cNum').textContent = people; $('#cSub').textContent = crowdLine(people); }
+    } else if (S.cOn && now - S.cLast > 5000) crowdCleared();
     if (!S.ref) return;
     const seen = S.faces.filter((f) => f.dist !== null);
     const best = seen.filter((f) => f.dist < S.maxDist).sort((a, b) => a.dist - b.dist)[0];
@@ -624,6 +669,42 @@
       if (!S.tOn) raiseTarget(best);
       else $('#tSub').textContent = alertLine(best.dist);
     } else if (S.tOn && now - S.tLast > 4000) targetLost();
+  }
+
+  // ---------- crowd alert ----------
+  function crowdLine(n) {
+    return S.node.id + ' · ' + n + ' people in frame, limit ' + S.thr + ' · peak ' + S.cPeak + ' · since ' + ist(new Date(S.cFirst)) + ' IST · send a unit, open exits, hold entry';
+  }
+  function crowdTone() {
+    if (!S.sound || !actx) return;
+    const t0 = actx.currentTime + 0.05;
+    for (let i = 0; i < 2; i++) {
+      const t = t0 + i * 0.6, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(440, t + 0.4);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.52);
+    }
+  }
+  function raiseCrowd(n, veh) {
+    S.cOn = true; S.cFirst = Date.now(); S.cPeak = n;
+    $('#cNum').textContent = n; $('#cHead').textContent = 'CROWD ALERT'; $('#cSub').textContent = crowdLine(n);
+    const a = $('#cAlert'); a.classList.remove('clear'); a.hidden = false;
+    $('.feedbox').classList.add('crowd'); $('#cFlag').hidden = false;
+    crowdTone();
+    if (Date.now() - S.lastCrowd > 15000) {
+      S.lastCrowd = Date.now();
+      addIncident('crowd', 'Crowd density', n + ' people in frame (alert set at ' + S.thr + ')' + (veh ? ', ' + veh + ' vehicles' : ''), feed.toDataURL('image/jpeg', 0.6));
+    }
+  }
+  function crowdCleared() {
+    S.cOn = false;
+    $('.feedbox').classList.remove('crowd'); $('#cFlag').hidden = true;
+    const a = $('#cAlert');
+    if (!a.hidden) {
+      a.classList.add('clear'); $('#cHead').textContent = 'CROWD EASED';
+      $('#cNum').textContent = S.cPeak;
+      $('#cSub').textContent = 'Peak ' + S.cPeak + ' people on ' + S.node.id + ' between ' + ist(new Date(S.cFirst)) + ' and ' + ist(new Date(S.cLast)) + ' IST. Logged on the map.';
+    }
   }
 
   // ---------- target alert ----------
@@ -696,6 +777,8 @@
   // ---------- sources ----------
   function stop() {
     if (S.tOn) targetLost();
+    if (S.cOn) crowdCleared();
+    if (S.call) { try { S.call.close(); } catch {} S.call = null; }
     S.running = false; S.mode = null; S.objs = []; S.faces = []; S.over = 0;
     if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; }
     if (S.objectUrl) { URL.revokeObjectURL(S.objectUrl); S.objectUrl = null; }
@@ -717,6 +800,41 @@
       $('#srcType').value = 'cctv'; setNodeType('cctv');
       S.mode = 'camera'; startLoop('LIVE camera');
     } catch (e) { toast('Camera not available: ' + e.message); }
+  }
+  // ---------- phone camera: WebRTC via PeerJS, the phone calls this console ----------
+  const loadScript = (src) => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(el); });
+  async function openPhone() {
+    armAudio();
+    $('#phoneBox').hidden = false;
+    if (S.peer && !S.peer.destroyed) return;
+    $('#phoneStat').textContent = 'Setting up the link…';
+    try {
+      if (!window.Peer) await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
+      if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+    } catch (e) { $('#phoneStat').textContent = 'Could not load the link library. Check the internet connection.'; return; }
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const url = location.origin + '/phone.html#' + code;
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('#phoneQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    $('#phoneCode').textContent = code; $('#phoneUrl').textContent = url;
+    const peer = new Peer('nayan-cmd-' + code.toLowerCase());
+    S.peer = peer;
+    peer.on('open', () => { $('#phoneStat').textContent = 'Waiting for the phone… Scan the code, then tap Start camera on the phone.'; });
+    peer.on('error', (e) => { $('#phoneStat').textContent = 'Link error: ' + (e.type || e.message) + '. Close and try again.'; });
+    peer.on('call', (call) => {
+      call.answer();
+      call.on('stream', async (stream) => {
+        if (S.call === call) return;
+        stop(); S.call = call;
+        video.srcObject = stream; video.muted = true;
+        try { await video.play(); } catch (e) { toast('Could not play the phone stream: ' + e.message); return; }
+        $('#srcType').value = 'cctv'; setNodeType('cctv');
+        S.mode = 'camera'; startLoop('LIVE phone camera');
+        $('#phoneBox').hidden = true;
+        toast('Phone camera connected. It is now a live CCTV node.');
+      });
+      call.on('close', () => { if (S.call === call) { S.call = null; stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Phone camera disconnected.<br>Connect it again or start another feed.'; toast('Phone camera disconnected.'); } });
+    });
   }
   async function startVideo(file) {
     stop();
@@ -831,6 +949,9 @@
 
   // ---------- wire up ----------
   $('#btnCam').addEventListener('click', startCamera);
+  $('#btnPhone').addEventListener('click', openPhone);
+  $('#phoneClose').addEventListener('click', () => { $('#phoneBox').hidden = true; });
+  $('#cAck').addEventListener('click', () => { $('#cAlert').hidden = true; });
   $('#btnStop').addEventListener('click', () => { stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Feed stopped.<br>Start the camera or load footage.'; ctx.clearRect(0, 0, feed.width, feed.height); });
   $('#fileVideo').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; });
   $('#fileImage').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
@@ -840,7 +961,12 @@
   $('#btnClearRef').addEventListener('click', () => { S.ref = null; clearTarget(); $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
   $('#optSound').addEventListener('change', (e) => { S.sound = e.target.checked; if (S.sound) armAudio(); });
   $('#tAck').addEventListener('click', () => { $('#tAlert').hidden = true; });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#tAlert').hidden) $('#tAlert').hidden = true; });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#phoneBox').hidden) { $('#phoneBox').hidden = true; return; }
+    if (!$('#tAlert').hidden) { $('#tAlert').hidden = true; return; }
+    if (!$('#cAlert').hidden) $('#cAlert').hidden = true;
+  });
   ['btnCam'].forEach((id) => $('#' + id).addEventListener('click', armAudio));
   $('#srcType').addEventListener('change', (e) => setNodeType(e.target.value));
   $('#thr').addEventListener('input', (e) => { S.thr = +e.target.value; $('#thrOut').textContent = S.thr; S.over = 0; updateStats(); });
