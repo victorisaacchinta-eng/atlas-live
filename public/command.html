@@ -130,6 +130,14 @@
   .gstate.no { color: var(--red); border-color: var(--red); }
   .gbox input[type=text] { flex: 1; min-width: 160px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 4px; padding: 9px 10px; font-size: 16px; }
   #btnLock { cursor: pointer; background: transparent; }
+
+  .pinfo { margin-top: 12px; font: 12.5px/1.5 var(--mono); color: var(--mute); }
+  .pinfo b { color: var(--ink); font-weight: 500; }
+  .pchart { margin-top: 8px; background: #050607; border: 1px solid var(--line); border-radius: 4px; height: 170px; }
+  .pchart svg { width: 100%; height: 100%; display: block; }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .pstats .stat b { font-size: 20px; }
+  .btn[aria-pressed="true"] { border-color: var(--amber); background: var(--amber-dim); }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--amber); padding: 10px 14px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9999; max-width: 80vw; }
   #toast.show { opacity: 1; }
 
@@ -222,13 +230,36 @@
         </div>
         <p class="note">A match is a lead, never an identification. The reference photo and all video stay in this browser and are gone on reload. Nothing is uploaded.</p>
       </section>
+      <section class="card" aria-labelledby="placeTitle">
+        <div class="kicker">03 · Place intelligence</div>
+        <h2 id="placeTitle">Fly anywhere, read its climate</h2>
+        <p class="help">Pick a place to fly the map there and pull 24 years of NASA POWER climate data for it. Switch on night vision or the heat map to see the city the way satellites do.</p>
+        <div class="row">
+          <select id="place" aria-label="Famous places"></select>
+          <button class="btn" id="btnHere" type="button">Map centre</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btnNight" type="button" aria-pressed="false">Night vision</button>
+          <button class="btn" id="btnHeat" type="button" aria-pressed="false">Heat map</button>
+          <button class="btn" id="btnTrue" type="button" aria-pressed="false">True colour</button>
+        </div>
+        <div class="pinfo" id="pinfo">Pick a place.</div>
+        <div class="pchart"><svg id="pchart" viewBox="0 0 400 170" preserveAspectRatio="none" aria-label="Annual temperature and rainfall"></svg></div>
+        <div class="pstats">
+          <div class="stat"><small>Temp trend</small><b id="pTrend">--</b></div>
+          <div class="stat"><small>2001 to 2024</small><b id="pDelta">--</b></div>
+          <div class="stat"><small>Rain, avg year</small><b id="pRain">--</b></div>
+        </div>
+        <p class="note" id="psrc">Source: NASA POWER (MERRA-2), annual means. Trend is a straight-line fit, per decade.</p>
+      </section>
+
     </div>
 
     <div class="right">
       <div id="map" role="region" aria-label="City map with alerts, nodes and incidents"></div>
       <div class="log">
         <div class="loghead">
-          <div class="kicker">03 · Incident log</div>
+          <div class="kicker">04 · Incident log</div>
           <button class="btn" id="btnIndia" type="button">India alerts</button>
           <button class="btn" id="btnCity" type="button">Hyderabad</button>
           <button class="btn" id="btnCsv" type="button">Export CSV</button>
@@ -311,7 +342,12 @@
   const layAlerts = L.layerGroup().addTo(map);
   const layNodes = L.layerGroup().addTo(map);
   const layInc = L.layerGroup().addTo(map);
-  L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc }, { collapsed: false, position: 'topright' }).addTo(map);
+  const gibsDay = (back) => { const d = new Date(Date.now() - back * 864e5); return d.toISOString().slice(0, 10); };
+  const GIBS = (layer, time, tms, ext, nz, extra) => L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' + layer + '/default/' + time + '/' + tms + '/{z}/{y}/{x}.' + ext, Object.assign({ maxZoom: 19, maxNativeZoom: nz, attribution: 'NASA GIBS, EOSDIS' }, extra || {}));
+  const baseNight = GIBS('VIIRS_Black_Marble', '2016-01-01', 'GoogleMapsCompatible_Level8', 'png', 8);
+  const layHeat = GIBS('MODIS_Terra_Land_Surface_Temp_Day', gibsDay(3), 'GoogleMapsCompatible_Level7', 'png', 7, { opacity: 0.65 });
+  const layTrue = GIBS('MODIS_Terra_CorrectedReflectance_TrueColor', gibsDay(1), 'GoogleMapsCompatible_Level9', 'jpg', 9);
+  const layCtl = L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets, 'Night lights (NASA VIIRS)': baseNight }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc, 'Heat: land surface temperature (NASA MODIS)': layHeat, 'True colour, latest day (NASA MODIS)': layTrue }, { collapsed: false, position: 'topright' }).addTo(map);
 
   const nodeMarker = L.marker([S.node.lat, S.node.lon], {
     draggable: true, keyboard: true, title: 'Drag to place this node',
@@ -739,6 +775,71 @@
   $('#btnOp').addEventListener('click', () => { if (!gate.hidden) return; setOp(null); openGate(); });
   // Presenter escape hatch if the venue camera fails: Shift + Alt + U.
   addEventListener('keydown', (e) => { if (e.shiftKey && e.altKey && (e.key === 'U' || e.key === 'u' || e.code === 'KeyU')) { gStop(); gate.hidden = true; toast('Face lock skipped for this session.'); } });
+
+  // ---------- place intelligence: NASA layers and NASA POWER climate ----------
+  const PLACES = [
+    ['TGiCCC, Hyderabad (approx.)', 17.4136, 78.4366], ['Charminar, Hyderabad', 17.3616, 78.4747], ['India Gate, New Delhi', 28.6129, 77.2295],
+    ['Gateway of India, Mumbai', 18.9220, 72.8347], ['Taj Mahal, Agra', 27.1751, 78.0421], ['Marina Beach, Chennai', 13.0500, 80.2824],
+    ['Burj Khalifa, Dubai', 25.1972, 55.2744], ['Big Ben, London', 51.5007, -0.1246], ['Eiffel Tower, Paris', 48.8584, 2.2945],
+    ['Times Square, New York', 40.7580, -73.9855], ['Statue of Liberty, New York', 40.6892, -74.0445], ['Shibuya Crossing, Tokyo', 35.6595, 139.7005],
+  ];
+  const sel = $('#place');
+  sel.innerHTML = PLACES.map((p, i) => '<option value="' + i + '">' + esc(p[0]) + '</option>').join('');
+  let pReq = 0;
+  async function placeIntel(name, lat, lon) {
+    const id = ++pReq;
+    $('#pinfo').innerHTML = '<b>' + esc(name) + '</b> · ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + '<br>Reading NASA POWER…';
+    $('#pchart').innerHTML = ''; ['#pTrend', '#pDelta', '#pRain'].forEach((k) => { $(k).textContent = '--'; });
+    try {
+      const u = 'https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M,PRECTOTCORR&community=RE&longitude=' + lon.toFixed(4) + '&latitude=' + lat.toFixed(4) + '&start=2001&end=2024&format=JSON';
+      const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); if (id !== pReq) return;
+      const T = j.properties.parameter.T2M, R = j.properties.parameter.PRECTOTCORR;
+      const ys = [], ts = [], rs = [];
+      for (let y = 2001; y <= 2024; y++) { const t = T[y + '13'], rr = R[y + '13']; if (t > -900 && rr > -900) { ys.push(y); ts.push(t); rs.push(rr * 365.25); } }
+      if (ys.length < 5) throw new Error('not enough years');
+      const n = ys.length, mx = ys.reduce((a, b) => a + b) / n, my = ts.reduce((a, b) => a + b) / n;
+      let num = 0, den = 0; for (let i = 0; i < n; i++) { num += (ys[i] - mx) * (ts[i] - my); den += (ys[i] - mx) ** 2; }
+      const slope = num / den;
+      $('#pTrend').textContent = (slope >= 0 ? '+' : '') + (slope * 10).toFixed(2) + ' °C/dec';
+      $('#pDelta').textContent = ts[0].toFixed(1) + ' → ' + ts[n - 1].toFixed(1) + ' °C';
+      $('#pRain').textContent = Math.round(rs.reduce((a, b) => a + b) / n) + ' mm';
+      $('#pinfo').innerHTML = '<b>' + esc(name) + '</b> · ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + '<br>Annual mean air temperature (line) and rainfall (bars), ' + ys[0] + ' to ' + ys[n - 1] + '.';
+      const W = 400, H = 170, pl = 30, pr = 8, pt = 12, pb = 22;
+      const tMin = Math.min(...ts) - .2, tMax = Math.max(...ts) + .2, rMax = Math.max(...rs);
+      const X = (i) => pl + i * (W - pl - pr) / (n - 1), Yt = (t) => pt + (tMax - t) / (tMax - tMin) * (H - pt - pb);
+      let g = '';
+      const bw = (W - pl - pr) / n * .6;
+      rs.forEach((v, i) => { const h = v / rMax * (H - pt - pb) * .55; g += '<rect x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + (H - pb - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#4fc3d9" opacity=".35"/>'; });
+      g += '<polyline fill="none" stroke="#f39c1f" stroke-width="2" vector-effect="non-scaling-stroke" points="' + ts.map((t, i) => X(i).toFixed(1) + ',' + Yt(t).toFixed(1)).join(' ') + '"/>';
+      const y0 = my - slope * (mx - ys[0]), y1 = my + slope * (ys[n - 1] - mx);
+      g += '<line x1="' + X(0) + '" y1="' + Yt(y0).toFixed(1) + '" x2="' + X(n - 1) + '" y2="' + Yt(y1).toFixed(1) + '" stroke="#ece9e2" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>';
+      g += '<g font-family="IBM Plex Mono, monospace" font-size="10" fill="#8c96a1"><text x="2" y="' + (Yt(tMax - .2) + 4).toFixed(0) + '">' + (tMax - .2).toFixed(1) + '</text><text x="2" y="' + (Yt(tMin + .2) + 4).toFixed(0) + '">' + (tMin + .2).toFixed(1) + '</text><text x="' + pl + '" y="' + (H - 6) + '">' + ys[0] + '</text><text x="' + (W - pr - 28) + '" y="' + (H - 6) + '">' + ys[n - 1] + '</text></g>';
+      $('#pchart').innerHTML = g;
+    } catch (e) {
+      if (id !== pReq) return;
+      $('#pinfo').innerHTML = '<b>' + esc(name) + '</b><br>NASA POWER could not be read right now (' + esc(e.message) + ').';
+    }
+  }
+  function flyPlace(i) { const p = PLACES[i]; map.flyTo([p[1], p[2]], 13, { duration: 1.2 }); placeIntel(p[0], p[1], p[2]); }
+  sel.addEventListener('change', () => flyPlace(+sel.value));
+  $('#btnHere').addEventListener('click', () => { const c = map.getCenter(); placeIntel('Map centre', c.lat, c.lng); });
+  function toggleBase(night) {
+    const btn = $('#btnNight');
+    if (night) { map.removeLayer(baseSatGroup); map.removeLayer(baseStreets); baseNight.addTo(map); }
+    else { map.removeLayer(baseNight); baseSatGroup.addTo(map); }
+    btn.setAttribute('aria-pressed', String(night));
+  }
+  $('#btnNight').addEventListener('click', () => toggleBase(!map.hasLayer(baseNight)));
+  function toggleOverlay(layer, btn) { if (map.hasLayer(layer)) map.removeLayer(layer); else layer.addTo(map); btn.setAttribute('aria-pressed', String(map.hasLayer(layer))); }
+  $('#btnHeat').addEventListener('click', (e) => { toggleOverlay(layHeat, e.currentTarget); if (map.hasLayer(layHeat) && map.getZoom() > 9) map.setZoom(9); });
+  $('#btnTrue').addEventListener('click', (e) => toggleOverlay(layTrue, e.currentTarget));
+  map.on('baselayerchange overlayadd overlayremove', () => {
+    $('#btnNight').setAttribute('aria-pressed', String(map.hasLayer(baseNight)));
+    $('#btnHeat').setAttribute('aria-pressed', String(map.hasLayer(layHeat)));
+    $('#btnTrue').setAttribute('aria-pressed', String(map.hasLayer(layTrue)));
+  });
+  placeIntel(PLACES[0][0], PLACES[0][1], PLACES[0][2]);
 
   renderNode();
   loadAlerts();
