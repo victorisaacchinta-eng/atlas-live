@@ -89,6 +89,7 @@
 
   #map { min-height: 0; background: #0b0e12; }
   .leaflet-container { font: 13px var(--sans); }
+  .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); border: 1px solid var(--line2); }
   .leaflet-popup-content { margin: 10px 12px; }
   .leaflet-popup-content img { width: 220px; border-radius: 3px; margin-top: 6px; display: block; }
@@ -193,6 +194,7 @@
         <p class="help">Load one clear photo of the missing person. Every face in the live feed is compared with it. A close match is shown unblurred and logged for an officer to check in person.</p>
         <div class="row">
           <label class="btn primary">Load reference photo<input type="file" id="fileRef" accept="image/*"></label>
+          <button class="btn" id="btnRefFeed" type="button">Capture from feed</button>
           <button class="btn" id="btnClearRef" type="button">Clear</button>
         </div>
         <div class="ref">
@@ -268,14 +270,20 @@
 
   // ---------- map ----------
   const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([HOME.lat, HOME.lon], 12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
+  const baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
+  });
+  const baseLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.9 });
+  const baseStreets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, className: 'osm-dark',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  });
+  const baseSatGroup = L.layerGroup([baseSat, baseLabels]).addTo(map);
   const layAlerts = L.layerGroup().addTo(map);
   const layNodes = L.layerGroup().addTo(map);
   const layInc = L.layerGroup().addTo(map);
-  L.control.layers(null, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc }, { collapsed: false, position: 'topright' }).addTo(map);
+  L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc }, { collapsed: false, position: 'topright' }).addTo(map);
 
   const nodeMarker = L.marker([S.node.lat, S.node.lon], {
     draggable: true, keyboard: true, title: 'Drag to place this node',
@@ -528,21 +536,32 @@
   }
 
   // ---------- reference face ----------
+  async function refFromFeed() {
+    if (!S.running || S.mode === 'image' || !video.videoWidth) { toast('Start the camera or a video first, then capture.'); return; }
+    try { await loadModels(); } catch { return; }
+    const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0);
+    await setRefFrom(c, 'Captured from ' + S.node.id + '.');
+  }
   async function loadRef(file) {
     $('#refMsg').textContent = 'Reading the photo…';
     try { await loadModels(); } catch { $('#refMsg').textContent = 'AI models did not load.'; return; }
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url;
     try { await img.decode(); } catch { $('#refMsg').textContent = 'Could not read that image.'; return; }
-    const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptor();
+    await setRefFrom(img, '');
     URL.revokeObjectURL(url);
+  }
+  async function setRefFrom(img, note) {
+    const all = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptors();
+    const det = all.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
     if (!det) { S.ref = null; $('#refMsg').textContent = 'No face found. Use a clear, front-facing photo.'; return; }
     S.ref = det.descriptor;
     const b = det.detection.box, tc = $('#refThumb').getContext('2d');
     const s = Math.max(b.width, b.height) * 1.5, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
     tc.fillStyle = '#050607'; tc.fillRect(0, 0, 144, 144);
     tc.drawImage(img, cx - s / 2, cy - s / 2, s, s, 0, 0, 144, 144);
-    $('#refMsg').innerHTML = '<b>Reference loaded.</b> Every face in the feed is now compared with it.';
+    $('#refMsg').innerHTML = '<b>Reference loaded.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
     toast('Reference face loaded. Face search is on.');
   }
 
@@ -582,6 +601,7 @@
   $('#fileVideo').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; });
   $('#fileImage').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
   $('#fileRef').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadRef(f); e.target.value = ''; });
+  $('#btnRefFeed').addEventListener('click', refFromFeed);
   $('#btnClearRef').addEventListener('click', () => { S.ref = null; $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
   $('#srcType').addEventListener('change', (e) => setNodeType(e.target.value));
   $('#thr').addEventListener('input', (e) => { S.thr = +e.target.value; $('#thrOut').textContent = S.thr; S.over = 0; updateStats(); });
