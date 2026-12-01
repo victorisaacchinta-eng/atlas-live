@@ -716,8 +716,24 @@
     await setRefFrom(img, '');
     URL.revokeObjectURL(url);
   }
-  async function setRefFrom(img, note) {
-    const all = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptors();
+  // Tight headshots (passport-style crops) defeat the detector, so retry on a padded canvas.
+  function padded(img) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, m = Math.round(Math.max(w, h) * 0.6);
+    const c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2;
+    const g = c.getContext('2d'); g.fillStyle = '#7f7f7f'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, m, m, w, h);
+    return c;
+  }
+  async function findRefFaces(img) {
+    for (const src of [img, padded(img)]) {
+      for (const inputSize of [512, 320, 608]) {
+        const all = await faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.3 })).withFaceLandmarks().withFaceDescriptors();
+        if (all.length) return { all, src };
+      }
+    }
+    return { all: [], src: img };
+  }
+  async function setRefFrom(img0, note) {
+    const found = await findRefFaces(img0), all = found.all, img = found.src;
     const det = all.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
     if (!det) { S.ref = null; $('#refMsg').textContent = 'No face found. Use a clear, front-facing photo.'; return; }
     S.ref = det.descriptor;
@@ -728,7 +744,7 @@
     $('#refMsg').innerHTML = '<b>Target set.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
     $('#scanLine').textContent = S.running ? 'Watching the feed for the target.' : 'Start the camera or load footage to begin watching.';
     toast('Target set. Watching every face in the feed.');
-    if (S.mode === 'image') evaluate();
+    if (S.mode === 'image' && raw.width > 1) { S.faces = await detectFaces(raw); draw(raw); updateStats(); evaluate(); }
   }
 
   // ---------- incidents ----------
