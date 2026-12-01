@@ -63,6 +63,23 @@
   .feedbox .tag.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-right: 6px; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
   .hidden-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .feedbox.alarm::after { content: ""; position: absolute; inset: 0; border: 4px solid var(--red); pointer-events: none; }
+  .feedbox .tflag { position: absolute; top: 8px; right: 8px; background: var(--red); color: #fff; font: 700 12px/1 var(--mono); letter-spacing: .12em; padding: 7px 9px; border-radius: 3px; }
+  .feedbox .tflag[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .feedbox.alarm::after, .feedbox .tflag { animation: blink 1s steps(2) infinite; } }
+  #tAlert { position: fixed; top: 0; left: 0; right: 0; z-index: 9000; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #c62a20; color: #fff; border-bottom: 2px solid #ff8a80; box-shadow: 0 8px 28px rgba(0,0,0,.55); }
+  #tAlert[hidden] { display: none; }
+  #tAlert img { width: 56px; height: 56px; object-fit: cover; border: 2px solid #fff; border-radius: 3px; background: #000; flex: none; }
+  #tAlert .tx { flex: 1; min-width: 0; }
+  #tAlert b { display: block; font: 700 24px/1 var(--cond); letter-spacing: .1em; }
+  #tAlert span { display: block; margin-top: 5px; font: 12.5px/1.35 var(--mono); }
+  #tAlert .btn { background: #fff; color: #8f1a13; border-color: #fff; font-weight: 600; flex: none; }
+  #tAlert.lost { background: #2a1210; border-bottom-color: var(--red); }
+  #tAlert.lost b { color: var(--red); }
+  @media (prefers-reduced-motion: no-preference) { #tAlert:not(.lost) { animation: alarmbg 1s steps(2) infinite; } }
+  @keyframes alarmbg { 50% { background: #8f1a13; } }
+  .scanline { margin-top: 8px; font: 12px var(--mono); color: var(--mute); }
+  .scanline.hit { color: var(--red); font-weight: 600; }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
   .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
@@ -103,6 +120,7 @@
   .node-icon { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); border: 3px solid #15100a; box-shadow: 0 0 0 2px var(--amber); display: grid; place-items: center; font: 700 11px/1 var(--cond); color: #15100a; }
   .inc-icon { width: 16px; height: 16px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
   .inc-icon.match { background: var(--green); }
+  .inc-icon.target { width: 20px; height: 20px; background: var(--red); border-width: 3px; }
   @media (prefers-reduced-motion: no-preference) { .inc-icon { animation: ping 1.6s ease-out 3; } }
   @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,90,78,.7); } 100% { box-shadow: 0 0 0 18px rgba(255,90,78,0); } }
 
@@ -117,6 +135,7 @@
   .pill { font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 3px; white-space: nowrap; }
   .pill.crowd { background: rgba(255,90,78,.15); color: var(--red); }
   .pill.match { background: rgba(62,207,122,.15); color: var(--green); }
+  .pill.target { background: var(--red); color: #fff; font-weight: 600; }
   .pill.scan { background: rgba(79,195,217,.15); color: var(--cyan); }
   tr.empty td { color: var(--dim); font: 12.5px var(--mono); padding: 16px 14px; }
 
@@ -187,6 +206,7 @@
           <canvas id="feed" width="960" height="540" aria-label="Processed feed"></canvas>
           <div class="empty" id="feedEmpty">No feed yet.<br>Start the camera or load footage.</div>
           <div class="tag" id="feedTag" hidden></div>
+          <div class="tflag" id="tFlag" hidden>TARGET IN VIEW</div>
           <video id="vid" class="hidden-video" playsinline muted></video>
         </div>
 
@@ -212,9 +232,9 @@
       </section>
 
       <section class="card" aria-labelledby="searchTitle">
-        <div class="kicker">02 · Missing-person search</div>
-        <h2 id="searchTitle">Face search against one reference</h2>
-        <p class="help">Load one clear photo of the missing person. Every face in the live feed is compared with it. A close match is shown unblurred and logged for an officer to check in person.</p>
+        <div class="kicker">02 · Target search</div>
+        <h2 id="searchTitle">Find one designated person in a crowd</h2>
+        <p class="help">Load a clear photo of the person you are looking for, such as a missing child or someone named in a lookout notice. Every face in the feed is compared with it. When one matches, the console raises a red alert, boxes that person and pins the sighting on the map.</p>
         <div class="row">
           <label class="btn primary">Load reference photo<input type="file" id="fileRef" accept="image/*"></label>
           <button class="btn" id="btnRefFeed" type="button">Capture from feed</button>
@@ -224,10 +244,14 @@
           <canvas id="refThumb" width="144" height="144" aria-label="Reference face"></canvas>
           <div class="msg" id="refMsg">No reference loaded.</div>
         </div>
+        <div class="scanline" id="scanLine" aria-live="polite"></div>
         <div class="ctrl">
           <label for="dist">Match strictness (face distance below)</label><output id="distOut">0.50</output>
           <input type="range" id="dist" min="0.30" max="0.65" step="0.01" value="0.50">
           <span></span>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="optSound" checked> Alarm sound</label>
         </div>
         <p class="note">A match is a lead, never an identification. The reference photo and all video stay in this browser and are gone on reload. Nothing is uploaded.</p>
       </section>
@@ -289,6 +313,11 @@
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="tAlert" role="alert" hidden>
+  <img id="tImg" alt="Matched face">
+  <div class="tx"><b id="tHead">TARGET IN VIEW</b><span id="tSub"></span></div>
+  <button class="btn" id="tAck" type="button">Acknowledge</button>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
@@ -308,7 +337,7 @@
     running: false, mode: null, stream: null, objectUrl: null,
     node: { id: 'CAM-01', type: 'cctv', lat: HOME.lat, lon: HOME.lon },
     ref: null, thr: 8, maxDist: 0.5, blur: true, boxes: true,
-    objs: [], faces: [], over: 0, lastCrowd: 0, lastMatch: 0,
+    objs: [], faces: [], over: 0, lastCrowd: 0, tOn: false, tLast: 0, sound: true,
     incidents: [], alerts: [], sachetAt: null, sachetOk: null,
   };
 
@@ -453,34 +482,54 @@
     ctx.imageSmoothingEnabled = true;
   }
 
-  function label(x, y, text, color) {
+  function label(x, y, text, color, ink) {
     ctx.font = '600 ' + Math.max(12, Math.round(feed.width / 70)) + 'px "IBM Plex Mono", monospace';
     const w = ctx.measureText(text).width + 10, h = Math.max(18, Math.round(feed.width / 48));
     ctx.fillStyle = color; ctx.fillRect(x, Math.max(0, y - h), w, h);
-    ctx.fillStyle = '#0a0c0f'; ctx.fillText(text, x + 5, Math.max(h - 5, y - 5));
+    ctx.fillStyle = ink || '#0a0c0f'; ctx.fillText(text, x + 5, Math.max(h - 5, y - 5));
   }
+  function brackets(b, color, lw) {
+    const p = Math.max(6, b.width * 0.18), k = Math.max(10, b.width * 0.3);
+    const x0 = b.x - p, y0 = b.y - p, x1 = b.x + b.width + p, y1 = b.y + b.height + p;
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    ctx.moveTo(x0, y0 + k); ctx.lineTo(x0, y0); ctx.lineTo(x0 + k, y0);
+    ctx.moveTo(x1 - k, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + k);
+    ctx.moveTo(x1, y1 - k); ctx.lineTo(x1, y1); ctx.lineTo(x1 - k, y1);
+    ctx.moveTo(x0 + k, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - k);
+    ctx.stroke();
+  }
+  const RED = '#ff3b30';
 
   function draw(src) {
     ctx.drawImage(src, 0, 0, feed.width, feed.height);
     const lw = Math.max(2, Math.round(feed.width / 400));
+    const hits = [];
     for (const f of S.faces) {
       const matched = f.dist !== null && f.dist < S.maxDist;
       if (!matched && S.blur) pixelate(src, f.box);
-      if (matched) {
-        ctx.strokeStyle = '#3ecf7a'; ctx.lineWidth = lw * 2; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
-        label(f.box.x, f.box.y, 'POSSIBLE MATCH ' + f.dist.toFixed(2), '#3ecf7a');
+      if (matched) { hits.push(f); continue; }
+      if (f.dist !== null && S.boxes) {
+        ctx.strokeStyle = 'rgba(236,233,226,.55)'; ctx.lineWidth = lw; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
+        label(f.box.x, f.box.y + f.box.height + Math.max(18, Math.round(feed.width / 48)), 'no match ' + f.dist.toFixed(2), 'rgba(236,233,226,.8)');
       }
     }
+    const inHit = (x, y, w, h) => hits.some((f) => { const cx = f.box.x + f.box.width / 2, cy = f.box.y + f.box.height / 2; return cx >= x && cx <= x + w && cy >= y && cy <= y + h; });
     if (S.boxes) {
       ctx.lineWidth = lw;
       for (const o of S.objs) {
         const [x, y, w, h] = o.bbox;
         const isP = o.class === 'person', isV = VEHICLES.has(o.class);
         if (!isP && !isV) continue;
+        if (isP && inHit(x, y, w, h)) { ctx.strokeStyle = RED; ctx.lineWidth = lw * 2; ctx.strokeRect(x, y, w, h); ctx.lineWidth = lw; continue; }
         const c = isP ? '#f39c1f' : '#4fc3d9';
         ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
         label(x, y, o.class + ' ' + Math.round(o.score * 100), c);
       }
+    }
+    for (const f of hits) {
+      ctx.strokeStyle = RED; ctx.lineWidth = lw * 2; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
+      brackets(f.box, RED, lw * 2.5);
+      label(f.box.x - Math.max(6, f.box.width * 0.18), f.box.y - Math.max(6, f.box.width * 0.18) - 4, 'TARGET · ' + f.dist.toFixed(2), RED, '#fff');
     }
   }
 
@@ -512,13 +561,62 @@
       S.lastCrowd = now;
       addIncident('crowd', 'Crowd density', people + ' people in frame (alert set at ' + S.thr + ')' + (veh ? ', ' + veh + ' vehicles' : ''), feed.toDataURL('image/jpeg', 0.6));
     }
-    const best = S.faces.filter((f) => f.dist !== null && f.dist < S.maxDist).sort((a, b) => a.dist - b.dist)[0];
-    if (best && now - S.lastMatch > 15000) {
-      S.lastMatch = now;
-      addIncident('match', 'Possible missing-person match', 'Face distance ' + best.dist.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + '). Officer to verify in person.', faceSnap(best.box));
-      toast('Possible match on ' + S.node.id + '. Logged for an officer to verify.');
+    if (!S.ref) return;
+    const seen = S.faces.filter((f) => f.dist !== null);
+    const best = seen.filter((f) => f.dist < S.maxDist).sort((a, b) => a.dist - b.dist)[0];
+    const sl = $('#scanLine');
+    sl.className = 'scanline' + (best ? ' hit' : '');
+    sl.textContent = !seen.length ? 'Watching. No faces in frame right now.'
+      : best ? 'TARGET among ' + seen.length + ' face' + (seen.length > 1 ? 's' : '') + ' in frame · distance ' + best.dist.toFixed(2)
+      : 'Checked ' + seen.length + ' face' + (seen.length > 1 ? 's' : '') + ' this frame · closest ' + Math.min(...seen.map((f) => f.dist)).toFixed(2) + ' · no match';
+    if (best) {
+      S.tLast = now;
+      if (!S.tOn) raiseTarget(best);
+      else $('#tSub').textContent = alertLine(best.dist);
+    } else if (S.tOn && now - S.tLast > 4000) targetLost();
+  }
+
+  // ---------- target alert ----------
+  let actx = null;
+  function armAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { actx = null; }
+  }
+  function siren() {
+    if (!S.sound || !actx) return;
+    const t0 = actx.currentTime + 0.05;
+    for (let i = 0; i < 3; i++) {
+      const t = t0 + i * 0.5, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(960, t); o.frequency.setValueAtTime(700, t + 0.22);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.46);
     }
   }
+  function alertLine(d) {
+    return S.node.id + ' · ' + S.node.lat.toFixed(4) + ', ' + S.node.lon.toFixed(4) + ' · face distance ' + d.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + ') · first seen ' + ist(new Date(S.tFirst)) + ' IST · officer to verify in person';
+  }
+  function raiseTarget(best) {
+    S.tOn = true; S.tFirst = Date.now();
+    const snap = faceSnap(best.box);
+    $('#tImg').src = snap;
+    $('#tHead').textContent = 'TARGET IN VIEW';
+    $('#tSub').textContent = alertLine(best.dist);
+    const a = $('#tAlert'); a.classList.remove('lost'); a.hidden = false;
+    $('.feedbox').classList.add('alarm'); $('#tFlag').hidden = false;
+    siren();
+    const m = addIncident('target', 'Target sighted', 'Designated person matched at face distance ' + best.dist.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + '). Officer to verify in person.', snap);
+    if (m) m.openPopup();
+  }
+  function targetLost() {
+    S.tOn = false;
+    $('.feedbox').classList.remove('alarm'); $('#tFlag').hidden = true;
+    const a = $('#tAlert');
+    if (!a.hidden) {
+      a.classList.add('lost');
+      $('#tHead').textContent = 'TARGET LEFT VIEW';
+      $('#tSub').textContent = 'Last seen ' + ist(new Date(S.tLast)) + ' IST on ' + S.node.id + '. The sighting is pinned on the map and in the incident log.';
+    }
+  }
+  function clearTarget() { if (S.tOn) targetLost(); $('#tAlert').hidden = true; $('#scanLine').textContent = ''; $('#scanLine').className = 'scanline'; }
 
   async function analyse(source, w, h) {
     raw.width = w; raw.height = h; rctx.drawImage(source, 0, 0, w, h);
@@ -547,6 +645,7 @@
 
   // ---------- sources ----------
   function stop() {
+    if (S.tOn) targetLost();
     S.running = false; S.mode = null; S.objs = []; S.faces = []; S.over = 0;
     if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; }
     if (S.objectUrl) { URL.revokeObjectURL(S.objectUrl); S.objectUrl = null; }
@@ -626,8 +725,10 @@
     const s = Math.max(b.width, b.height) * 1.5, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
     tc.fillStyle = '#050607'; tc.fillRect(0, 0, 144, 144);
     tc.drawImage(img, cx - s / 2, cy - s / 2, s, s, 0, 0, 144, 144);
-    $('#refMsg').innerHTML = '<b>Reference loaded.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
-    toast('Reference face loaded. Face search is on.');
+    $('#refMsg').innerHTML = '<b>Target set.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
+    $('#scanLine').textContent = S.running ? 'Watching the feed for the target.' : 'Start the camera or load footage to begin watching.';
+    toast('Target set. Watching every face in the feed.');
+    if (S.mode === 'image') evaluate();
   }
 
   // ---------- incidents ----------
@@ -636,12 +737,13 @@
     S.incidents.unshift(inc);
     const jitter = () => (Math.random() - 0.5) * 0.0012;
     const m = L.marker([inc.lat + jitter(), inc.lon + jitter()], {
-      icon: L.divIcon({ className: '', html: '<div class="inc-icon' + (kind === 'match' ? ' match' : '') + '"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+      icon: L.divIcon({ className: '', html: '<div class="inc-icon' + (kind === 'match' ? ' match' : kind === 'target' ? ' target' : '') + '"></div>', iconSize: kind === 'target' ? [20, 20] : [16, 16], iconAnchor: kind === 'target' ? [10, 10] : [8, 8] }),
       title: type,
     });
     m.bindPopup('<div class="pop"><h4>' + esc(type) + '</h4><div class="meta">' + ist(inc.t) + ' IST · ' + inc.node + '</div><div>' + esc(detail) + '</div>' + (snap ? '<img alt="" src="' + snap + '">' : '') + '</div>');
     m.addTo(layInc);
     renderLog();
+    return m;
   }
   function renderLog() {
     const body = $('#logBody');
@@ -665,9 +767,14 @@
   $('#btnStop').addEventListener('click', () => { stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Feed stopped.<br>Start the camera or load footage.'; ctx.clearRect(0, 0, feed.width, feed.height); });
   $('#fileVideo').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; });
   $('#fileImage').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
+  $('#fileRef').addEventListener('click', armAudio);
   $('#fileRef').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadRef(f); e.target.value = ''; });
-  $('#btnRefFeed').addEventListener('click', refFromFeed);
-  $('#btnClearRef').addEventListener('click', () => { S.ref = null; $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
+  $('#btnRefFeed').addEventListener('click', () => { armAudio(); refFromFeed(); });
+  $('#btnClearRef').addEventListener('click', () => { S.ref = null; clearTarget(); $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
+  $('#optSound').addEventListener('change', (e) => { S.sound = e.target.checked; if (S.sound) armAudio(); });
+  $('#tAck').addEventListener('click', () => { $('#tAlert').hidden = true; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#tAlert').hidden) $('#tAlert').hidden = true; });
+  ['btnCam'].forEach((id) => $('#' + id).addEventListener('click', armAudio));
   $('#srcType').addEventListener('change', (e) => setNodeType(e.target.value));
   $('#thr').addEventListener('input', (e) => { S.thr = +e.target.value; $('#thrOut').textContent = S.thr; S.over = 0; updateStats(); });
   $('#dist').addEventListener('input', (e) => { S.maxDist = +e.target.value; $('#distOut').textContent = S.maxDist.toFixed(2); });
