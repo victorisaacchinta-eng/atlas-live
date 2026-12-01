@@ -231,8 +231,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.0.3/dist/coco-ssd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
 (() => {
@@ -350,13 +350,11 @@
     if (S.loading) return S.loading;
     chip($('#chipModels'), 'AI models: loading…', 'warn');
     S.loading = (async () => {
-      await tf.ready();
-      const [coco] = await Promise.all([
-        cocoSsd.load({ base: 'lite_mobilenet_v2' }),
-        faceapi.nets.tinyFaceDetector.loadFromUri(FACE_WEIGHTS),
-        faceapi.nets.faceLandmark68Net.loadFromUri(FACE_WEIGHTS),
-        faceapi.nets.faceRecognitionNet.loadFromUri(FACE_WEIGHTS),
-      ]);
+      if (tf.ready) await tf.ready();
+      const coco = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_WEIGHTS);
+      await faceapi.nets.faceLandmark68Net.loadFromUri(FACE_WEIGHTS);
+      await faceapi.nets.faceRecognitionNet.loadFromUri(FACE_WEIGHTS);
       S.coco = coco; S.faceReady = true;
       chip($('#chipModels'), 'AI models ready · on this device', 'ok');
     })().catch((e) => {
@@ -459,7 +457,9 @@
 
   async function analyse(source, w, h) {
     raw.width = w; raw.height = h; rctx.drawImage(source, 0, 0, w, h);
-    const [objs, faces] = await Promise.all([S.coco.detect(raw, 60, 0.45), detectFaces(raw)]);
+    // One model at a time: both share one TensorFlow engine.
+    const objs = await S.coco.detect(raw, 60, 0.45);
+    const faces = await detectFaces(raw);
     S.objs = objs; S.faces = faces;
   }
 
