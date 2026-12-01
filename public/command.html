@@ -948,19 +948,31 @@
     const desc = d.descriptor, box = d.detection.box;
     let best = null, bd = 9;
     for (const cl of SW.clusters) { const x = faceapi.euclideanDistance(cl.c, desc); if (x < bd) { bd = x; best = cl; } }
-    if (!best || bd >= SW.join) { best = { c: Float32Array.from(desc), n: 0, per: {} }; SW.clusters.push(best); }
+    if (!best || bd >= SW.join || best.fr.has(SW.frame)) {
+      best = SW.clusters.filter((c) => !c.fr.has(SW.frame)).map((c) => [c, faceapi.euclideanDistance(c.c, desc)]).filter((x) => x[1] < SW.join).sort((a, b) => a[1] - b[1]).map((x) => x[0])[0];
+      if (!best) { best = { c: Float32Array.from(desc), n: 0, per: {}, fr: new Set() }; SW.clusters.push(best); }
+    }
+    best.fr.add(SW.frame);
     best.n++; for (let k = 0; k < 128; k++) best.c[k] += (desc[k] - best.c[k]) / best.n;
     note(best, ci, t, box, src);
     if (SW.target) { const td = faceapi.euclideanDistance(SW.ref, desc); if (td < SW.maxDist) { SW.target.n++; note(SW.target, ci, t, box, src, td); } }
   }
+  // One person cannot sit in two places in the same frame, so groups that share a frame never merge.
+  const together = (a, b) => { const [x, y] = a.fr.size < b.fr.size ? [a.fr, b.fr] : [b.fr, a.fr]; for (const f of x) if (y.has(f)) return true; return false; };
   function mergeClusters() {
+    for (const limit of [SW.join * 0.9, SW.join + 0.05]) mergePass(limit);
+  }
+  function mergePass(limit) {
+    if (SW.clusters.length > 300) return;
     for (let guard = 0; guard < 500; guard++) {
-      let pair = null;
-      for (let i = 0; i < SW.clusters.length && !pair; i++) for (let j = i + 1; j < SW.clusters.length; j++) {
-        if (faceapi.euclideanDistance(SW.clusters[i].c, SW.clusters[j].c) < SW.join * 0.9) { pair = [i, j]; break; }
+      let pair = null, bd = limit;
+      for (let i = 0; i < SW.clusters.length; i++) for (let j = i + 1; j < SW.clusters.length; j++) {
+        const d = faceapi.euclideanDistance(SW.clusters[i].c, SW.clusters[j].c);
+        if (d < bd && !together(SW.clusters[i], SW.clusters[j])) { bd = d; pair = [i, j]; }
       }
       if (!pair) return;
       const a = SW.clusters[pair[0]], b = SW.clusters[pair[1]], n = a.n + b.n;
+      b.fr.forEach((f) => a.fr.add(f));
       for (let k = 0; k < 128; k++) a.c[k] = (a.c[k] * a.n + b.c[k] * b.n) / n;
       a.n = n;
       for (const ci in b.per) {
@@ -980,10 +992,19 @@
     const step = +$('#swStep').value, cv = document.createElement('canvas'), bar = $('#swBar'), msg = $('#swMsg');
     $('#btnSweep').textContent = 'Stop sweep'; bar.hidden = false; bar.value = 0; msg.className = 'scanline';
     let faces = 0, frames = 0; const t0 = Date.now();
+    const rot = document.createElement('canvas');
     const scan = async (src, w, h, ci, t) => {
       frameCanvas(src, w, h, cv);
-      const dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
-      for (const d of dets) { if (d.detection.box.width < 28) continue; addFace(d, ci, t, cv); faces++; }
+      SW.frame = ci + ':' + t.toFixed(2);
+      let img = cv, dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
+      // Phone clips are often filmed sideways: if nothing is found, try the frame turned both ways.
+      for (const a of [Math.PI / 2, -Math.PI / 2]) {
+        if (dets.length) break;
+        rot.width = cv.height; rot.height = cv.width;
+        const g = rot.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(rot.width / 2, rot.height / 2); g.rotate(a); g.drawImage(cv, -cv.width / 2, -cv.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+        dets = await faceapi.detectAllFaces(rot, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors(); img = rot;
+      }
+      for (const d of dets) { if (d.detection.box.width < 28) continue; addFace(d, ci, t, img); faces++; }
       frames++;
     };
     try {
