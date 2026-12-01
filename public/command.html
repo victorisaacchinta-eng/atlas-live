@@ -948,10 +948,8 @@
     const desc = d.descriptor, box = d.detection.box;
     let best = null, bd = 9;
     for (const cl of SW.clusters) { const x = faceapi.euclideanDistance(cl.c, desc); if (x < bd) { bd = x; best = cl; } }
-    if (!best || bd >= SW.join || best.fr.has(SW.frame)) {
-      best = SW.clusters.filter((c) => !c.fr.has(SW.frame)).map((c) => [c, faceapi.euclideanDistance(c.c, desc)]).filter((x) => x[1] < SW.join).sort((a, b) => a[1] - b[1]).map((x) => x[0])[0];
-      if (!best) { best = { c: Float32Array.from(desc), n: 0, per: {}, fr: new Set() }; SW.clusters.push(best); }
-    }
+    // A second face from the same frame can never be the same person: start a new group instead.
+    if (!best || bd >= SW.join || best.fr.has(SW.frame)) { best = { c: Float32Array.from(desc), n: 0, per: {}, fr: new Set() }; SW.clusters.push(best); }
     best.fr.add(SW.frame);
     best.n++; for (let k = 0; k < 128; k++) best.c[k] += (desc[k] - best.c[k]) / best.n;
     note(best, ci, t, box, src);
@@ -960,7 +958,7 @@
   // One person cannot sit in two places in the same frame, so groups that share a frame never merge.
   const together = (a, b) => { const [x, y] = a.fr.size < b.fr.size ? [a.fr, b.fr] : [b.fr, a.fr]; for (const f of x) if (y.has(f)) return true; return false; };
   function mergeClusters() {
-    for (const limit of [SW.join * 0.9, SW.join]) mergePass(limit);
+    mergePass(SW.join * 0.9);
   }
   function mergePass(limit) {
     if (SW.clusters.length > 300) return;
