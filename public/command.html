@@ -960,7 +960,7 @@
   // One person cannot sit in two places in the same frame, so groups that share a frame never merge.
   const together = (a, b) => { const [x, y] = a.fr.size < b.fr.size ? [a.fr, b.fr] : [b.fr, a.fr]; for (const f of x) if (y.has(f)) return true; return false; };
   function mergeClusters() {
-    for (const limit of [SW.join * 0.9, SW.join + 0.05]) mergePass(limit);
+    for (const limit of [SW.join * 0.9, SW.join]) mergePass(limit);
   }
   function mergePass(limit) {
     if (SW.clusters.length > 300) return;
