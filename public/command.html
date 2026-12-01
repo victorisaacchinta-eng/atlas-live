@@ -89,6 +89,7 @@
   .note { margin-top: 10px; font-size: 12.5px; color: var(--dim); }
 
   #map { min-height: 0; background: #0b0e12; }
+  #map.leaflet-container { background: #05070b; }
   .leaflet-container { font: 13px var(--sans); }
   .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); border: 1px solid var(--line2); }
@@ -344,7 +345,7 @@
   const layInc = L.layerGroup().addTo(map);
   const gibsDay = (back) => { const d = new Date(Date.now() - back * 864e5); return d.toISOString().slice(0, 10); };
   const GIBS = (layer, time, tms, ext, nz, extra) => L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' + layer + '/default/' + time + '/' + tms + '/{z}/{y}/{x}.' + ext, Object.assign({ maxZoom: 19, maxNativeZoom: nz, attribution: 'NASA GIBS, EOSDIS' }, extra || {}));
-  const baseNight = GIBS('VIIRS_Black_Marble', '2016-01-01', 'GoogleMapsCompatible_Level8', 'png', 8);
+  const baseNight = GIBS('VIIRS_CityLights_2012', '2012-01-01', 'GoogleMapsCompatible_Level8', 'jpg', 8);
   const layHeat = GIBS('MODIS_Terra_Land_Surface_Temp_Day', gibsDay(3), 'GoogleMapsCompatible_Level7', 'png', 7, { opacity: 0.65 });
   const layTrue = GIBS('MODIS_Terra_CorrectedReflectance_TrueColor', gibsDay(1), 'GoogleMapsCompatible_Level9', 'jpg', 9);
   const layCtl = L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets, 'Night lights (NASA VIIRS)': baseNight }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc, 'Heat: land surface temperature (NASA MODIS)': layHeat, 'True colour, latest day (NASA MODIS)': layTrue }, { collapsed: false, position: 'topright' }).addTo(map);
@@ -826,7 +827,7 @@
   $('#btnHere').addEventListener('click', () => { const c = map.getCenter(); placeIntel('Map centre', c.lat, c.lng); });
   function toggleBase(night) {
     const btn = $('#btnNight');
-    if (night) { map.removeLayer(baseSatGroup); map.removeLayer(baseStreets); baseNight.addTo(map); }
+    if (night) { map.removeLayer(baseSatGroup); map.removeLayer(baseStreets); baseNight.addTo(map); if (map.getZoom() > 9) map.setZoom(9); }
     else { map.removeLayer(baseNight); baseSatGroup.addTo(map); }
     btn.setAttribute('aria-pressed', String(night));
   }
