@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<title>Nayan · phone camera node</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0a0c0f; --panel: #11151a; --line: #232b34; --ink: #ece9e2; --mute: #8c96a1; --amber: #f39c1f; --red: #ff5a4e; --green: #3ecf7a;
+    --mono: "IBM Plex Mono", ui-monospace, monospace; --cond: "Barlow Condensed", "Arial Narrow", sans-serif; --sans: "Barlow", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+  main { min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); }
+  .brand { font: 700 20px/1 var(--cond); letter-spacing: .14em; } .brand span { color: var(--amber); font-size: 13px; letter-spacing: .22em; margin-left: 6px; }
+  h1 { margin: 0; font: 600 28px/1.05 var(--cond); }
+  p { margin: 0; color: var(--mute); }
+  .code { font: 700 15px var(--mono); color: var(--amber); letter-spacing: .2em; }
+  .view { position: relative; flex: 1; min-height: 240px; background: #050607; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .view .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font: 13px var(--mono); text-align: center; padding: 20px; }
+  .view .ph[hidden] { display: none; }
+  .tag { position: absolute; top: 10px; left: 10px; font: 12px/1 var(--mono); background: rgba(10,12,15,.8); border: 1px solid var(--line); padding: 6px 8px; border-radius: 3px; }
+  .tag[hidden] { display: none; }
+  .tag::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 7px; }
+  @media (prefers-reduced-motion: no-preference) { .tag::before { animation: blink 1.2s infinite; } }
+  @keyframes blink { 50% { opacity: .25; } }
+  .row { display: flex; gap: 10px; }
+  button { flex: 1; font: 600 16px var(--sans); padding: 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--amber); border-color: var(--amber); color: #15100a; }
+  button:disabled { opacity: .45; }
+  .stat { font: 13px/1.4 var(--mono); color: var(--ink); min-height: 2.8em; }
+  .stat.ok { color: var(--green); } .stat.bad { color: var(--red); }
+  .fine { font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">NAYAN<span>PHONE NODE</span></div>
+  <div>
+    <h1>Send this camera to Nayan Command</h1>
+    <p>Link code <span class="code" id="code">none</span>. Point the phone at the area to watch and keep this page open.</p>
+  </div>
+  <div class="view">
+    <video id="v" playsinline muted autoplay></video>
+    <div class="ph" id="ph">Camera off.<br>Tap Start camera.</div>
+    <div class="tag" id="tag" hidden>LIVE to Command</div>
+  </div>
+  <div class="stat" id="stat">Ready.</div>
+  <div class="row">
+    <button class="primary" id="go" type="button">Start camera</button>
+    <button id="flip" type="button" disabled>Switch camera</button>
+  </div>
+  <p class="fine">Video goes straight from this phone to the console over an encrypted WebRTC link. Nothing is recorded or uploaded to a server. Close this page to stop.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const raw = (location.hash.slice(1) || new URLSearchParams(location.search).get('c') || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+  $('#code').textContent = raw || 'missing';
+  const say = (t, cls) => { const s = $('#stat'); s.textContent = t; s.className = 'stat' + (cls ? ' ' + cls : ''); };
+  if (!raw) { say('No link code. Scan the QR code shown on the Command console.', 'bad'); $('#go').disabled = true; return; }
+
+  let stream = null, peer = null, call = null, facing = 'environment', wake = null;
+  const getCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  async function keepAwake() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch {} }
+
+  function connect() {
+    say('Connecting to the console…');
+    peer = new Peer();
+    peer.on('open', () => {
+      call = peer.call('nayan-cmd-' + raw.toLowerCase(), stream);
+      if (!call) { say('Could not reach the console. Check the code and try again.', 'bad'); return; }
+      const pc = call.peerConnection;
+      const watch = () => {
+        const st = pc && pc.connectionState;
+        if (st === 'connected') { say('Live. The console is analysing this camera.', 'ok'); $('#tag').hidden = false; }
+        else if (st === 'failed' || st === 'disconnected') { say('Link lost. Tap Start camera to reconnect.', 'bad'); $('#tag').hidden = true; $('#go').disabled = false; $('#go').textContent = 'Reconnect'; }
+      };
+      if (pc) pc.addEventListener('connectionstatechange', watch);
+      call.on('close', () => { say('The console closed the link.', 'bad'); $('#tag').hidden = true; $('#go').disabled = false; $('#go').textContent = 'Reconnect'; });
+      call.on('error', (e) => say('Link error: ' + (e.type || e.message), 'bad'));
+      setTimeout(() => { if (!pc || pc.connectionState !== 'connected') say('Still connecting… Make sure the console shows this code and its QR window is open.'); }, 8000);
+    });
+    peer.on('error', (e) => {
+      const why = e.type === 'peer-unavailable' ? 'The console is not waiting for code ' + raw + '. Open Connect phone camera on the console and scan the new code.' : 'Link error: ' + (e.type || e.message);
+      say(why, 'bad'); $('#go').disabled = false; $('#go').textContent = 'Try again';
+    });
+  }
+
+  $('#go').addEventListener('click', async () => {
+    $('#go').disabled = true;
+    try {
+      if (!stream) { stream = await getCam(); $('#v').srcObject = stream; $('#ph').hidden = true; $('#flip').disabled = false; }
+    } catch (e) { say('Camera blocked: ' + e.message + '. Allow camera access and try again.', 'bad'); $('#go').disabled = false; return; }
+    keepAwake();
+    if (peer) { try { peer.destroy(); } catch {} }
+    connect();
+  });
+
+  $('#flip').addEventListener('click', async () => {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    try {
+      const next = await getCam();
+      const track = next.getVideoTracks()[0];
+      if (call && call.peerConnection) { const sender = call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (sender) await sender.replaceTrack(track); }
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      stream = next; $('#v').srcObject = stream;
+    } catch (e) { say('Could not switch camera: ' + e.message, 'bad'); }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stream) keepAwake(); });
+})();
+</script>
+</body>
+</html>

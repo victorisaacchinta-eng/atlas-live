@@ -63,6 +63,74 @@
   .feedbox .tag.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-right: 6px; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
   .hidden-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .feedbox.alarm::after { content: ""; position: absolute; inset: 0; border: 4px solid var(--red); pointer-events: none; }
+  .feedbox .tflag { position: absolute; top: 8px; right: 8px; background: var(--red); color: #fff; font: 700 12px/1 var(--mono); letter-spacing: .12em; padding: 7px 9px; border-radius: 3px; }
+  .feedbox .tflag[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .feedbox.alarm::after, .feedbox .tflag { animation: blink 1s steps(2) infinite; } }
+  #tAlert { position: fixed; top: 0; left: 0; right: 0; z-index: 9000; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #c62a20; color: #fff; border-bottom: 2px solid #ff8a80; box-shadow: 0 8px 28px rgba(0,0,0,.55); }
+  #tAlert[hidden] { display: none; }
+  #tAlert img { width: 56px; height: 56px; object-fit: cover; border: 2px solid #fff; border-radius: 3px; background: #000; flex: none; }
+  #tAlert .tx { flex: 1; min-width: 0; }
+  #tAlert b { display: block; font: 700 24px/1 var(--cond); letter-spacing: .1em; }
+  #tAlert span { display: block; margin-top: 5px; font: 12.5px/1.35 var(--mono); }
+  #tAlert .btn { background: #fff; color: #8f1a13; border-color: #fff; font-weight: 600; flex: none; }
+  #tAlert.lost { background: #2a1210; border-bottom-color: var(--red); }
+  #tAlert.lost b { color: var(--red); }
+  #cAlert { position: fixed; top: 0; left: 0; right: 0; z-index: 8900; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #d9800f; color: #140c02; border-bottom: 2px solid #ffc46b; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+  #cAlert[hidden] { display: none; }
+  #tAlert:not([hidden]) ~ #cAlert { top: 80px; }
+  #cAlert .cn { font: 700 40px/1 var(--cond); min-width: 64px; text-align: center; }
+  #cAlert .tx { flex: 1; min-width: 0; }
+  #cAlert b { display: block; font: 700 24px/1 var(--cond); letter-spacing: .1em; }
+  #cAlert span { display: block; margin-top: 5px; font: 12.5px/1.35 var(--mono); }
+  #cAlert .btn { background: #140c02; color: #ffc46b; border-color: #140c02; font-weight: 600; flex: none; }
+  #cAlert.clear { background: #241a0c; color: var(--ink); border-bottom-color: var(--amber); }
+  #cAlert.clear b, #cAlert.clear .cn { color: var(--amber); }
+  #cAlert.clear .btn { background: var(--panel2); color: var(--ink); border-color: var(--line2); }
+  @media (prefers-reduced-motion: no-preference) { #cAlert:not(.clear) { animation: crowdbg 1.2s steps(2) infinite; } }
+  @keyframes crowdbg { 50% { background: #a85f05; } }
+  .feedbox.crowd::before { content: ""; position: absolute; inset: 0; border: 4px solid var(--amber); pointer-events: none; z-index: 1; }
+  .feedbox .cflag { position: absolute; bottom: 8px; left: 8px; background: var(--amber); color: #140c02; font: 700 12px/1 var(--mono); letter-spacing: .12em; padding: 7px 9px; border-radius: 3px; }
+  .feedbox .cflag[hidden] { display: none; }
+  #phoneBox { position: fixed; inset: 0; z-index: 9500; background: rgba(5,6,8,.78); display: grid; place-items: center; padding: 20px; }
+  #phoneBox[hidden] { display: none; }
+  #phoneBox .pbox { background: var(--panel); border: 1px solid var(--line2); border-radius: 6px; padding: 22px; width: min(440px, 100%); }
+  #phoneBox h3 { margin: 6px 0 6px; font: 600 24px/1.1 var(--cond); }
+  #phoneBox .qr { margin: 14px auto; width: 220px; height: 220px; background: #fff; padding: 10px; border-radius: 4px; }
+  #phoneBox .qr svg { width: 100%; height: 100%; display: block; }
+  #phoneBox .code { text-align: center; font: 700 30px/1 var(--mono); letter-spacing: .3em; color: var(--amber); }
+  #phoneBox .url { margin-top: 8px; text-align: center; font: 12px var(--mono); color: var(--mute); word-break: break-all; }
+  #phoneBox .pstat { margin-top: 12px; font: 13px var(--mono); color: var(--ink); text-align: center; }
+  @media (prefers-reduced-motion: no-preference) { #tAlert:not(.lost) { animation: alarmbg 1s steps(2) infinite; } }
+  @keyframes alarmbg { 50% { background: #8f1a13; } }
+  .scanline { margin-top: 8px; font: 12px var(--mono); color: var(--mute); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .lbl { font-size: 13px; color: var(--mute); }
+  .cliplist { margin-top: 8px; display: grid; gap: 4px; font: 12px var(--mono); color: var(--mute); }
+  .cliplist div { display: flex; gap: 8px; } .cliplist b { color: var(--amber); font-weight: 600; min-width: 24px; }
+  progress#swBar { width: 100%; height: 6px; margin-top: 10px; accent-color: var(--amber); }
+  progress#swBar[hidden] { display: none; }
+  #swPanel { position: fixed; inset: 70px 20px 20px 20px; z-index: 8000; background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+  #swPanel[hidden] { display: none; }
+  .swhead { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .swhead h3 { margin: 0; font: 600 24px/1 var(--cond); letter-spacing: .02em; }
+  .swhead .sum { color: var(--mute); font-size: 13.5px; margin-right: auto; }
+  .swbody { overflow: auto; padding: 0 18px 18px; }
+  table.sw { border-collapse: separate; border-spacing: 0; width: 100%; }
+  table.sw th { position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: left; font: 600 11px var(--mono); color: var(--mute); padding: 12px 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.sw td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .who { display: flex; gap: 10px; align-items: center; min-width: 210px; }
+  .who img, .hit img { width: 60px; height: 60px; object-fit: cover; border-radius: 3px; display: block; }
+  .who img { border: 1px solid var(--line2); }
+  .who b { display: block; font: 600 17px/1.1 var(--cond); letter-spacing: .03em; }
+  .who small { color: var(--mute); font: 11.5px var(--mono); }
+  .hit { display: flex; flex-direction: column; gap: 4px; font: 11.5px var(--mono); }
+  .hit img { border: 2px solid var(--amber); }
+  td.miss { color: var(--dim); font: 12px var(--mono); }
+  tr.tgt td { background: rgba(255,59,48,.07); }
+  tr.tgt .who b { color: var(--red); } tr.tgt .hit img { border-color: var(--red); }
+  .swicon { width: 26px; height: 26px; border-radius: 50%; background: #11151a; border: 2px solid var(--amber); color: var(--amber); font: 600 11px/22px var(--mono); text-align: center; }
+  .scanline.hit { color: var(--red); font-weight: 600; }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
   .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
@@ -89,6 +157,7 @@
   .note { margin-top: 10px; font-size: 12.5px; color: var(--dim); }
 
   #map { min-height: 0; background: #0b0e12; }
+  #map.leaflet-container { background: #05070b; }
   .leaflet-container { font: 13px var(--sans); }
   .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); border: 1px solid var(--line2); }
@@ -102,6 +171,7 @@
   .node-icon { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); border: 3px solid #15100a; box-shadow: 0 0 0 2px var(--amber); display: grid; place-items: center; font: 700 11px/1 var(--cond); color: #15100a; }
   .inc-icon { width: 16px; height: 16px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
   .inc-icon.match { background: var(--green); }
+  .inc-icon.target { width: 20px; height: 20px; background: var(--red); border-width: 3px; }
   @media (prefers-reduced-motion: no-preference) { .inc-icon { animation: ping 1.6s ease-out 3; } }
   @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,90,78,.7); } 100% { box-shadow: 0 0 0 18px rgba(255,90,78,0); } }
 
@@ -116,9 +186,29 @@
   .pill { font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 3px; white-space: nowrap; }
   .pill.crowd { background: rgba(255,90,78,.15); color: var(--red); }
   .pill.match { background: rgba(62,207,122,.15); color: var(--green); }
+  .pill.target { background: var(--red); color: #fff; font-weight: 600; }
   .pill.scan { background: rgba(79,195,217,.15); color: var(--cyan); }
   tr.empty td { color: var(--dim); font: 12.5px var(--mono); padding: 16px 14px; }
 
+
+  .gate { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; background: rgba(5,6,8,.95); backdrop-filter: blur(6px); padding: 20px; }
+  .gate[hidden] { display: none; }
+  .gbox { width: min(560px, 94vw); background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; padding: 22px; }
+  .gcam { position: relative; margin-top: 12px; aspect-ratio: 4 / 3; background: #050607; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .gcam video, .gcam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .gstate { margin-top: 12px; font: 600 20px/1.2 var(--cond); letter-spacing: .02em; padding: 10px 12px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line2); }
+  .gstate.ok { color: var(--green); border-color: var(--green); }
+  .gstate.no { color: var(--red); border-color: var(--red); }
+  .gbox input[type=text] { flex: 1; min-width: 160px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 4px; padding: 9px 10px; font-size: 16px; }
+  #btnLock { cursor: pointer; background: transparent; }
+
+  .pinfo { margin-top: 12px; font: 12.5px/1.5 var(--mono); color: var(--mute); }
+  .pinfo b { color: var(--ink); font-weight: 500; }
+  .pchart { margin-top: 8px; background: #050607; border: 1px solid var(--line); border-radius: 4px; height: 170px; }
+  .pchart svg { width: 100%; height: 100%; display: block; }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .pstats .stat b { font-size: 20px; }
+  .btn[aria-pressed="true"] { border-color: var(--amber); background: var(--amber-dim); }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--amber); padding: 10px 14px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9999; max-width: 80vw; }
   #toast.show { opacity: 1; }
 
@@ -137,6 +227,8 @@
       <div class="chip" id="chipSachet"><i></i>SACHET: reading…</div>
       <div class="chip" id="chipModels"><i></i>AI models: not loaded</div>
       <div class="chip" id="chipClock">--:--:-- IST</div>
+      <button class="chip" id="btnLock" type="button"><i></i>Lock console</button>
+      <button class="chip" id="btnOp" type="button"><i></i>Change operator</button>
       <a class="back" href="/">Site desk</a>
     </div>
   </header>
@@ -146,9 +238,10 @@
       <section class="card" aria-labelledby="feedTitle">
         <div class="kicker">01 · Live feed</div>
         <h2 id="feedTitle">Camera and drone node</h2>
-        <p class="help">Use this laptop's camera as a CCTV node, or load CCTV or drone footage. People and vehicles are counted on this device; faces are pixelated by default.</p>
+        <p class="help">Use this laptop's camera, or scan a QR code to stream any phone's camera here as a live CCTV node. Or load CCTV and drone footage. People and vehicles are counted on this device; faces are pixelated by default.</p>
         <div class="row">
           <button class="btn primary" id="btnCam" type="button">Start laptop camera</button>
+          <button class="btn" id="btnPhone" type="button">Connect phone camera</button>
           <label class="btn">Load video<input type="file" id="fileVideo" accept="video/*"></label>
           <label class="btn">Load drone image<input type="file" id="fileImage" accept="image/*"></label>
           <button class="btn" id="btnStop" type="button">Stop</button>
@@ -165,6 +258,8 @@
           <canvas id="feed" width="960" height="540" aria-label="Processed feed"></canvas>
           <div class="empty" id="feedEmpty">No feed yet.<br>Start the camera or load footage.</div>
           <div class="tag" id="feedTag" hidden></div>
+          <div class="tflag" id="tFlag" hidden>TARGET IN VIEW</div>
+          <div class="cflag" id="cFlag" hidden>CROWD ALERT</div>
           <video id="vid" class="hidden-video" playsinline muted></video>
         </div>
 
@@ -190,11 +285,11 @@
       </section>
 
       <section class="card" aria-labelledby="searchTitle">
-        <div class="kicker">02 · Missing-person search</div>
-        <h2 id="searchTitle">Face search against one reference</h2>
-        <p class="help">Load one clear photo of the missing person. Every face in the live feed is compared with it. A close match is shown unblurred and logged for an officer to check in person.</p>
+        <div class="kicker">02 · Target search</div>
+        <h2 id="searchTitle">Find one designated person in a crowd</h2>
+        <p class="help">Load a clear photo, or a short video of the person talking, such as a missing child or someone named in a lookout notice. A video gives a stronger face print because many frames are averaged. Every face in the feed is compared with it. When one matches, the console raises a red alert, boxes that person and pins the sighting on the map.</p>
         <div class="row">
-          <label class="btn primary">Load reference photo<input type="file" id="fileRef" accept="image/*"></label>
+          <label class="btn primary">Load photo or video of target<input type="file" id="fileRef" accept="image/*,video/*"></label>
           <button class="btn" id="btnRefFeed" type="button">Capture from feed</button>
           <button class="btn" id="btnClearRef" type="button">Clear</button>
         </div>
@@ -202,20 +297,67 @@
           <canvas id="refThumb" width="144" height="144" aria-label="Reference face"></canvas>
           <div class="msg" id="refMsg">No reference loaded.</div>
         </div>
+        <div class="scanline" id="scanLine" aria-live="polite"></div>
         <div class="ctrl">
-          <label for="dist">Match strictness (face distance below)</label><output id="distOut">0.50</output>
-          <input type="range" id="dist" min="0.30" max="0.65" step="0.01" value="0.50">
+          <label for="dist">Match strictness (face distance below)</label><output id="distOut">0.45</output>
+          <input type="range" id="dist" min="0.30" max="0.65" step="0.01" value="0.45">
           <span></span>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="optSound" checked> Alarm sound</label>
         </div>
         <p class="note">A match is a lead, never an identification. The reference photo and all video stay in this browser and are gone on reload. Nothing is uploaded.</p>
       </section>
+      <section class="card" aria-labelledby="sweepTitle">
+        <div class="kicker">03 · Footage sweep</div>
+        <h2 id="sweepTitle">Find the same face across many clips</h2>
+        <p class="help">Load several clips or stills at once, such as CCTV from different cameras or different days. Nayan samples each one, reads every face and groups faces that belong to the same person. It lists who appears in more than one clip, and if a target is set in 02, which clips the target is in.</p>
+        <div class="row">
+          <label class="btn primary">Load clips<input type="file" id="fileSweep" accept="video/*,image/*" multiple></label>
+          <button class="btn" id="btnSweep" type="button" disabled>Run sweep</button>
+          <button class="btn" id="btnSweepOpen" type="button" hidden>Open results</button>
+        </div>
+        <div class="cliplist" id="clipList"></div>
+        <div class="row" style="margin-top:10px">
+          <label for="swStep" class="lbl">Sample every</label>
+          <select id="swStep"><option value="0.5">0.5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option></select>
+          <label for="swJoin" class="lbl">Same person below</label>
+          <select id="swJoin"><option value="0.40">0.40 strict</option><option value="0.45" selected>0.45 balanced</option><option value="0.50">0.50 loose</option></select>
+        </div>
+        <progress id="swBar" max="1" value="0" hidden></progress>
+        <div class="scanline" id="swMsg"></div>
+        <p class="note">Grouping is automatic: it can merge two look-alikes or split one person in two. Each group is a lead for an officer to review against the frames it came from. Everything runs in this browser.</p>
+      </section>
+      <section class="card" aria-labelledby="placeTitle">
+        <div class="kicker">04 · Place intelligence</div>
+        <h2 id="placeTitle">Fly anywhere, read its climate</h2>
+        <p class="help">Pick a place to fly the map there and pull 24 years of NASA POWER climate data for it. Switch on night vision or the heat map to see the city the way satellites do.</p>
+        <div class="row">
+          <select id="place" aria-label="Famous places"></select>
+          <button class="btn" id="btnHere" type="button">Map centre</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btnNight" type="button" aria-pressed="false">Night vision</button>
+          <button class="btn" id="btnHeat" type="button" aria-pressed="false">Heat map</button>
+          <button class="btn" id="btnTrue" type="button" aria-pressed="false">True colour</button>
+        </div>
+        <div class="pinfo" id="pinfo">Pick a place.</div>
+        <div class="pchart"><svg id="pchart" viewBox="0 0 400 170" preserveAspectRatio="none" aria-label="Annual temperature and rainfall"></svg></div>
+        <div class="pstats">
+          <div class="stat"><small>Temp trend</small><b id="pTrend">--</b></div>
+          <div class="stat"><small>2001 to 2024</small><b id="pDelta">--</b></div>
+          <div class="stat"><small>Rain, avg year</small><b id="pRain">--</b></div>
+        </div>
+        <p class="note" id="psrc">Source: NASA POWER (MERRA-2), annual means. Trend is a straight-line fit, per decade.</p>
+      </section>
+
     </div>
 
     <div class="right">
       <div id="map" role="region" aria-label="City map with alerts, nodes and incidents"></div>
       <div class="log">
         <div class="loghead">
-          <div class="kicker">03 · Incident log</div>
+          <div class="kicker">05 · Incident log</div>
           <button class="btn" id="btnIndia" type="button">India alerts</button>
           <button class="btn" id="btnCity" type="button">Hyderabad</button>
           <button class="btn" id="btnCsv" type="button">Export CSV</button>
@@ -229,7 +371,47 @@
     </div>
   </main>
 </div>
+<div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <div class="gbox">
+    <div class="kicker">Operator check</div>
+    <h2 id="gateT">Face lock</h2>
+    <p class="help" id="gateMsg">Loading face models…</p>
+    <div class="gcam"><video id="gvid" playsinline muted></video><canvas id="gcv"></canvas></div>
+    <div class="gstate" id="gstate" aria-live="polite">Waiting for camera</div>
+    <div class="row" id="genroll" style="margin-top:12px" hidden>
+      <input type="text" id="gname" value="Victor Isaac" aria-label="Operator name">
+      <button class="btn primary" id="gEnroll" type="button">Enroll my face</button>
+    </div>
+    <p class="note">Demo access gate. The operator's face print stays in this browser only. Failed attempts are logged.</p>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="swPanel" role="dialog" aria-labelledby="swH" hidden>
+  <div class="swhead"><h3 id="swH">Footage sweep</h3><div class="sum" id="swSum"></div><button class="btn" id="swCsv" type="button">Export CSV</button><button class="btn" id="swClose" type="button">Close</button></div>
+  <div class="swbody"><table class="sw"><thead id="swHead"></thead><tbody id="swRows"></tbody></table></div>
+</div>
+<div id="tAlert" role="alert" hidden>
+  <img id="tImg" alt="Matched face">
+  <div class="tx"><b id="tHead">TARGET IN VIEW</b><span id="tSub"></span></div>
+  <button class="btn" id="tAck" type="button">Acknowledge</button>
+</div>
+<div id="cAlert" role="alert" hidden>
+  <div class="cn" id="cNum">0</div>
+  <div class="tx"><b id="cHead">CROWD ALERT</b><span id="cSub"></span></div>
+  <button class="btn" id="cAck" type="button">Acknowledge</button>
+</div>
+<div id="phoneBox" role="dialog" aria-labelledby="phoneH" hidden>
+  <div class="pbox">
+    <div class="kicker">Phone as a CCTV node</div>
+    <h3 id="phoneH">Scan with the phone's camera</h3>
+    <p class="help">The phone opens a page that streams its camera straight to this console. Video goes phone to laptop over an encrypted WebRTC link; nothing is recorded.</p>
+    <div class="qr" id="phoneQr"></div>
+    <div class="code" id="phoneCode"></div>
+    <div class="url" id="phoneUrl"></div>
+    <div class="pstat" id="phoneStat">Waiting for the phone…</div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="phoneClose" type="button">Close</button></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
@@ -248,8 +430,8 @@
     coco: null, faceReady: false, loading: null,
     running: false, mode: null, stream: null, objectUrl: null,
     node: { id: 'CAM-01', type: 'cctv', lat: HOME.lat, lon: HOME.lon },
-    ref: null, thr: 8, maxDist: 0.5, blur: true, boxes: true,
-    objs: [], faces: [], over: 0, lastCrowd: 0, lastMatch: 0,
+    ref: null, thr: 8, maxDist: 0.45, blur: true, boxes: true,
+    objs: [], faces: [], over: 0, lastCrowd: 0, tOn: false, tLast: 0, sound: true, cOn: false, cPeak: 0, cFirst: 0, cLast: 0, peer: null, call: null,
     incidents: [], alerts: [], sachetAt: null, sachetOk: null,
   };
 
@@ -284,7 +466,12 @@
   const layAlerts = L.layerGroup().addTo(map);
   const layNodes = L.layerGroup().addTo(map);
   const layInc = L.layerGroup().addTo(map);
-  L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc }, { collapsed: false, position: 'topright' }).addTo(map);
+  const gibsDay = (back) => { const d = new Date(Date.now() - back * 864e5); return d.toISOString().slice(0, 10); };
+  const GIBS = (layer, time, tms, ext, nz, extra) => L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' + layer + '/default/' + time + '/' + tms + '/{z}/{y}/{x}.' + ext, Object.assign({ maxZoom: 19, maxNativeZoom: nz, attribution: 'NASA GIBS, EOSDIS' }, extra || {}));
+  const baseNight = GIBS('VIIRS_CityLights_2012', '2012-01-01', 'GoogleMapsCompatible_Level8', 'jpg', 8);
+  const layHeat = GIBS('MODIS_Terra_Land_Surface_Temp_Day', gibsDay(3), 'GoogleMapsCompatible_Level7', 'png', 7, { opacity: 0.65 });
+  const layTrue = GIBS('MODIS_Terra_CorrectedReflectance_TrueColor', gibsDay(1), 'GoogleMapsCompatible_Level9', 'jpg', 9);
+  const layCtl = L.control.layers({ 'Satellite': baseSatGroup, 'Streets': baseStreets, 'Night lights (NASA VIIRS)': baseNight }, { 'Official SACHET alerts': layAlerts, 'Camera and drone nodes': layNodes, 'Incidents': layInc, 'Heat: land surface temperature (NASA MODIS)': layHeat, 'True colour, latest day (NASA MODIS)': layTrue }, { collapsed: false, position: 'topright' }).addTo(map);
 
   const nodeMarker = L.marker([S.node.lat, S.node.lon], {
     draggable: true, keyboard: true, title: 'Drag to place this node',
@@ -389,34 +576,54 @@
     ctx.imageSmoothingEnabled = true;
   }
 
-  function label(x, y, text, color) {
+  function label(x, y, text, color, ink) {
     ctx.font = '600 ' + Math.max(12, Math.round(feed.width / 70)) + 'px "IBM Plex Mono", monospace';
     const w = ctx.measureText(text).width + 10, h = Math.max(18, Math.round(feed.width / 48));
     ctx.fillStyle = color; ctx.fillRect(x, Math.max(0, y - h), w, h);
-    ctx.fillStyle = '#0a0c0f'; ctx.fillText(text, x + 5, Math.max(h - 5, y - 5));
+    ctx.fillStyle = ink || '#0a0c0f'; ctx.fillText(text, x + 5, Math.max(h - 5, y - 5));
   }
+  function brackets(b, color, lw) {
+    const p = Math.max(6, b.width * 0.18), k = Math.max(10, b.width * 0.3);
+    const x0 = b.x - p, y0 = b.y - p, x1 = b.x + b.width + p, y1 = b.y + b.height + p;
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    ctx.moveTo(x0, y0 + k); ctx.lineTo(x0, y0); ctx.lineTo(x0 + k, y0);
+    ctx.moveTo(x1 - k, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + k);
+    ctx.moveTo(x1, y1 - k); ctx.lineTo(x1, y1); ctx.lineTo(x1 - k, y1);
+    ctx.moveTo(x0 + k, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - k);
+    ctx.stroke();
+  }
+  const RED = '#ff3b30';
 
   function draw(src) {
     ctx.drawImage(src, 0, 0, feed.width, feed.height);
     const lw = Math.max(2, Math.round(feed.width / 400));
+    const hits = [];
     for (const f of S.faces) {
       const matched = f.dist !== null && f.dist < S.maxDist;
       if (!matched && S.blur) pixelate(src, f.box);
-      if (matched) {
-        ctx.strokeStyle = '#3ecf7a'; ctx.lineWidth = lw * 2; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
-        label(f.box.x, f.box.y, 'POSSIBLE MATCH ' + f.dist.toFixed(2), '#3ecf7a');
+      if (matched) { hits.push(f); continue; }
+      if (f.dist !== null && S.boxes) {
+        ctx.strokeStyle = 'rgba(236,233,226,.55)'; ctx.lineWidth = lw; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
+        label(f.box.x, f.box.y + f.box.height + Math.max(18, Math.round(feed.width / 48)), 'no match ' + f.dist.toFixed(2), 'rgba(236,233,226,.8)');
       }
     }
+    const inHit = (x, y, w, h) => hits.some((f) => { const cx = f.box.x + f.box.width / 2, cy = f.box.y + f.box.height / 2; return cx >= x && cx <= x + w && cy >= y && cy <= y + h; });
     if (S.boxes) {
       ctx.lineWidth = lw;
       for (const o of S.objs) {
         const [x, y, w, h] = o.bbox;
         const isP = o.class === 'person', isV = VEHICLES.has(o.class);
         if (!isP && !isV) continue;
+        if (isP && inHit(x, y, w, h)) { ctx.strokeStyle = RED; ctx.lineWidth = lw * 2; ctx.strokeRect(x, y, w, h); ctx.lineWidth = lw; continue; }
         const c = isP ? '#f39c1f' : '#4fc3d9';
         ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
         label(x, y, o.class + ' ' + Math.round(o.score * 100), c);
       }
+    }
+    for (const f of hits) {
+      ctx.strokeStyle = RED; ctx.lineWidth = lw * 2; ctx.strokeRect(f.box.x, f.box.y, f.box.width, f.box.height);
+      brackets(f.box, RED, lw * 2.5);
+      label(f.box.x - Math.max(6, f.box.width * 0.18), f.box.y - Math.max(6, f.box.width * 0.18) - 4, 'TARGET · ' + f.dist.toFixed(2), RED, '#fff');
     }
   }
 
@@ -443,18 +650,104 @@
   function evaluate() {
     const { people, veh } = updateStats();
     const now = Date.now();
-    if (people >= S.thr) S.over++; else S.over = 0;
-    if (S.over >= 3 && now - S.lastCrowd > 30000) {
-      S.lastCrowd = now;
-      addIncident('crowd', 'Crowd density', people + ' people in frame (alert set at ' + S.thr + ')' + (veh ? ', ' + veh + ' vehicles' : ''), feed.toDataURL('image/jpeg', 0.6));
-    }
-    const best = S.faces.filter((f) => f.dist !== null && f.dist < S.maxDist).sort((a, b) => a.dist - b.dist)[0];
-    if (best && now - S.lastMatch > 15000) {
-      S.lastMatch = now;
-      addIncident('match', 'Possible missing-person match', 'Face distance ' + best.dist.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + '). Officer to verify in person.', faceSnap(best.box));
-      toast('Possible match on ' + S.node.id + '. Logged for an officer to verify.');
+    if (people >= S.thr) S.over = S.mode === 'image' ? 3 : S.over + 1; else S.over = 0;
+    if (S.over >= 3) {
+      S.cLast = now;
+      if (!S.cOn) raiseCrowd(people, veh);
+      else { S.cPeak = Math.max(S.cPeak, people); $('#cNum').textContent = people; $('#cSub').textContent = crowdLine(people); }
+    } else if (S.cOn && now - S.cLast > 5000) crowdCleared();
+    if (!S.ref) return;
+    const seen = S.faces.filter((f) => f.dist !== null);
+    const best = seen.filter((f) => f.dist < S.maxDist).sort((a, b) => a.dist - b.dist)[0];
+    const sl = $('#scanLine');
+    sl.className = 'scanline' + (best ? ' hit' : '');
+    sl.textContent = !seen.length ? 'Watching. No faces in frame right now.'
+      : best ? 'TARGET among ' + seen.length + ' face' + (seen.length > 1 ? 's' : '') + ' in frame · distance ' + best.dist.toFixed(2)
+      : 'Checked ' + seen.length + ' face' + (seen.length > 1 ? 's' : '') + ' this frame · closest ' + Math.min(...seen.map((f) => f.dist)).toFixed(2) + ' · no match';
+    if (best) {
+      S.tLast = now;
+      if (!S.tOn) raiseTarget(best);
+      else $('#tSub').textContent = alertLine(best.dist);
+    } else if (S.tOn && now - S.tLast > 4000) targetLost();
+  }
+
+  // ---------- crowd alert ----------
+  function crowdLine(n) {
+    return S.node.id + ' · ' + n + ' people in frame, limit ' + S.thr + ' · peak ' + S.cPeak + ' · since ' + ist(new Date(S.cFirst)) + ' IST · send a unit, open exits, hold entry';
+  }
+  function crowdTone() {
+    if (!S.sound || !actx) return;
+    const t0 = actx.currentTime + 0.05;
+    for (let i = 0; i < 2; i++) {
+      const t = t0 + i * 0.6, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(440, t + 0.4);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.52);
     }
   }
+  function raiseCrowd(n, veh) {
+    S.cOn = true; S.cFirst = Date.now(); S.cPeak = n;
+    $('#cNum').textContent = n; $('#cHead').textContent = 'CROWD ALERT'; $('#cSub').textContent = crowdLine(n);
+    const a = $('#cAlert'); a.classList.remove('clear'); a.hidden = false;
+    $('.feedbox').classList.add('crowd'); $('#cFlag').hidden = false;
+    crowdTone();
+    if (Date.now() - S.lastCrowd > 15000) {
+      S.lastCrowd = Date.now();
+      addIncident('crowd', 'Crowd density', n + ' people in frame (alert set at ' + S.thr + ')' + (veh ? ', ' + veh + ' vehicles' : ''), feed.toDataURL('image/jpeg', 0.6));
+    }
+  }
+  function crowdCleared() {
+    S.cOn = false;
+    $('.feedbox').classList.remove('crowd'); $('#cFlag').hidden = true;
+    const a = $('#cAlert');
+    if (!a.hidden) {
+      a.classList.add('clear'); $('#cHead').textContent = 'CROWD EASED';
+      $('#cNum').textContent = S.cPeak;
+      $('#cSub').textContent = 'Peak ' + S.cPeak + ' people on ' + S.node.id + ' between ' + ist(new Date(S.cFirst)) + ' and ' + ist(new Date(S.cLast)) + ' IST. Logged on the map.';
+    }
+  }
+
+  // ---------- target alert ----------
+  let actx = null;
+  function armAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { actx = null; }
+  }
+  function siren() {
+    if (!S.sound || !actx) return;
+    const t0 = actx.currentTime + 0.05;
+    for (let i = 0; i < 3; i++) {
+      const t = t0 + i * 0.5, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(960, t); o.frequency.setValueAtTime(700, t + 0.22);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.46);
+    }
+  }
+  function alertLine(d) {
+    return S.node.id + ' · ' + S.node.lat.toFixed(4) + ', ' + S.node.lon.toFixed(4) + ' · face distance ' + d.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + ') · first seen ' + ist(new Date(S.tFirst)) + ' IST · officer to verify in person';
+  }
+  function raiseTarget(best) {
+    S.tOn = true; S.tFirst = Date.now();
+    const snap = faceSnap(best.box);
+    $('#tImg').src = snap;
+    $('#tHead').textContent = 'TARGET IN VIEW';
+    $('#tSub').textContent = alertLine(best.dist);
+    const a = $('#tAlert'); a.classList.remove('lost'); a.hidden = false;
+    $('.feedbox').classList.add('alarm'); $('#tFlag').hidden = false;
+    siren();
+    const m = addIncident('target', 'Target sighted', 'Designated person matched at face distance ' + best.dist.toFixed(2) + ' (threshold ' + S.maxDist.toFixed(2) + '). Officer to verify in person.', snap);
+    if (m) m.openPopup();
+  }
+  function targetLost() {
+    S.tOn = false;
+    $('.feedbox').classList.remove('alarm'); $('#tFlag').hidden = true;
+    const a = $('#tAlert');
+    if (!a.hidden) {
+      a.classList.add('lost');
+      $('#tHead').textContent = 'TARGET LEFT VIEW';
+      $('#tSub').textContent = 'Last seen ' + ist(new Date(S.tLast)) + ' IST on ' + S.node.id + '. The sighting is pinned on the map and in the incident log.';
+    }
+  }
+  function clearTarget() { if (S.tOn) targetLost(); $('#tAlert').hidden = true; $('#scanLine').textContent = ''; $('#scanLine').className = 'scanline'; }
 
   async function analyse(source, w, h) {
     raw.width = w; raw.height = h; rctx.drawImage(source, 0, 0, w, h);
@@ -483,6 +776,9 @@
 
   // ---------- sources ----------
   function stop() {
+    if (S.tOn) targetLost();
+    if (S.cOn) crowdCleared();
+    if (S.call) { try { S.call.close(); } catch {} S.call = null; }
     S.running = false; S.mode = null; S.objs = []; S.faces = []; S.over = 0;
     if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; }
     if (S.objectUrl) { URL.revokeObjectURL(S.objectUrl); S.objectUrl = null; }
@@ -504,6 +800,41 @@
       $('#srcType').value = 'cctv'; setNodeType('cctv');
       S.mode = 'camera'; startLoop('LIVE camera');
     } catch (e) { toast('Camera not available: ' + e.message); }
+  }
+  // ---------- phone camera: WebRTC via PeerJS, the phone calls this console ----------
+  const loadScript = (src) => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(el); });
+  async function openPhone() {
+    armAudio();
+    $('#phoneBox').hidden = false;
+    if (S.peer && !S.peer.destroyed) return;
+    $('#phoneStat').textContent = 'Setting up the link…';
+    try {
+      if (!window.Peer) await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
+      if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+    } catch (e) { $('#phoneStat').textContent = 'Could not load the link library. Check the internet connection.'; return; }
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const url = location.origin + '/phone.html#' + code;
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('#phoneQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    $('#phoneCode').textContent = code; $('#phoneUrl').textContent = url;
+    const peer = new Peer('nayan-cmd-' + code.toLowerCase());
+    S.peer = peer;
+    peer.on('open', () => { $('#phoneStat').textContent = 'Waiting for the phone… Scan the code, then tap Start camera on the phone.'; });
+    peer.on('error', (e) => { $('#phoneStat').textContent = 'Link error: ' + (e.type || e.message) + '. Close and try again.'; });
+    peer.on('call', (call) => {
+      call.answer();
+      call.on('stream', async (stream) => {
+        if (S.call === call) return;
+        stop(); S.call = call;
+        video.srcObject = stream; video.muted = true;
+        try { await video.play(); } catch (e) { toast('Could not play the phone stream: ' + e.message); return; }
+        $('#srcType').value = 'cctv'; setNodeType('cctv');
+        S.mode = 'camera'; startLoop('LIVE phone camera');
+        $('#phoneBox').hidden = true;
+        toast('Phone camera connected. It is now a live CCTV node.');
+      });
+      call.on('close', () => { if (S.call === call) { S.call = null; stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Phone camera disconnected.<br>Connect it again or start another feed.'; toast('Phone camera disconnected.'); } });
+    });
   }
   async function startVideo(file) {
     stop();
@@ -545,16 +876,33 @@
     await setRefFrom(c, 'Captured from ' + S.node.id + '.');
   }
   async function loadRef(file) {
-    $('#refMsg').textContent = 'Reading the photo…';
+    $('#refMsg').textContent = file.type.startsWith('video') ? 'Reading faces across the video…' : 'Reading the photo…';
     try { await loadModels(); } catch { $('#refMsg').textContent = 'AI models did not load.'; return; }
+    if (file.type.startsWith('video')) { await refFromVideo(file); return; }
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url;
     try { await img.decode(); } catch { $('#refMsg').textContent = 'Could not read that image.'; return; }
     await setRefFrom(img, '');
     URL.revokeObjectURL(url);
   }
-  async function setRefFrom(img, note) {
-    const all = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptors();
+  // Tight headshots (passport-style crops) defeat the detector, so retry on a padded canvas.
+  function padded(img) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, m = Math.round(Math.max(w, h) * 0.6);
+    const c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m * 2;
+    const g = c.getContext('2d'); g.fillStyle = '#7f7f7f'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, m, m, w, h);
+    return c;
+  }
+  async function findRefFaces(img) {
+    for (const src of [img, padded(img)]) {
+      for (const inputSize of [512, 320, 608]) {
+        const all = await faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.3 })).withFaceLandmarks().withFaceDescriptors();
+        if (all.length) return { all, src };
+      }
+    }
+    return { all: [], src: img };
+  }
+  async function setRefFrom(img0, note) {
+    const found = await findRefFaces(img0), all = found.all, img = found.src;
     const det = all.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
     if (!det) { S.ref = null; $('#refMsg').textContent = 'No face found. Use a clear, front-facing photo.'; return; }
     S.ref = det.descriptor;
@@ -562,8 +910,10 @@
     const s = Math.max(b.width, b.height) * 1.5, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
     tc.fillStyle = '#050607'; tc.fillRect(0, 0, 144, 144);
     tc.drawImage(img, cx - s / 2, cy - s / 2, s, s, 0, 0, 144, 144);
-    $('#refMsg').innerHTML = '<b>Reference loaded.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
-    toast('Reference face loaded. Face search is on.');
+    $('#refMsg').innerHTML = '<b>Target set.</b> ' + esc(note) + ' Every face in the feed is now compared with it' + (all.length > 1 ? ' (largest of ' + all.length + ' faces used)' : '') + '.';
+    $('#scanLine').textContent = S.running ? 'Watching the feed for the target.' : 'Start the camera or load footage to begin watching.';
+    toast('Target set. Watching every face in the feed.');
+    if (S.mode === 'image' && raw.width > 1) { S.faces = await detectFaces(raw); draw(raw); updateStats(); evaluate(); }
   }
 
   // ---------- incidents ----------
@@ -572,12 +922,13 @@
     S.incidents.unshift(inc);
     const jitter = () => (Math.random() - 0.5) * 0.0012;
     const m = L.marker([inc.lat + jitter(), inc.lon + jitter()], {
-      icon: L.divIcon({ className: '', html: '<div class="inc-icon' + (kind === 'match' ? ' match' : '') + '"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+      icon: L.divIcon({ className: '', html: '<div class="inc-icon' + (kind === 'match' ? ' match' : kind === 'target' ? ' target' : '') + '"></div>', iconSize: kind === 'target' ? [20, 20] : [16, 16], iconAnchor: kind === 'target' ? [10, 10] : [8, 8] }),
       title: type,
     });
     m.bindPopup('<div class="pop"><h4>' + esc(type) + '</h4><div class="meta">' + ist(inc.t) + ' IST · ' + inc.node + '</div><div>' + esc(detail) + '</div>' + (snap ? '<img alt="" src="' + snap + '">' : '') + '</div>');
     m.addTo(layInc);
     renderLog();
+    return m;
   }
   function renderLog() {
     const body = $('#logBody');
@@ -598,12 +949,25 @@
 
   // ---------- wire up ----------
   $('#btnCam').addEventListener('click', startCamera);
+  $('#btnPhone').addEventListener('click', openPhone);
+  $('#phoneClose').addEventListener('click', () => { $('#phoneBox').hidden = true; });
+  $('#cAck').addEventListener('click', () => { $('#cAlert').hidden = true; });
   $('#btnStop').addEventListener('click', () => { stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Feed stopped.<br>Start the camera or load footage.'; ctx.clearRect(0, 0, feed.width, feed.height); });
   $('#fileVideo').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; });
   $('#fileImage').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
+  $('#fileRef').addEventListener('click', armAudio);
   $('#fileRef').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadRef(f); e.target.value = ''; });
-  $('#btnRefFeed').addEventListener('click', refFromFeed);
-  $('#btnClearRef').addEventListener('click', () => { S.ref = null; $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
+  $('#btnRefFeed').addEventListener('click', () => { armAudio(); refFromFeed(); });
+  $('#btnClearRef').addEventListener('click', () => { S.ref = null; clearTarget(); $('#refThumb').getContext('2d').clearRect(0, 0, 144, 144); $('#refMsg').textContent = 'No reference loaded.'; });
+  $('#optSound').addEventListener('change', (e) => { S.sound = e.target.checked; if (S.sound) armAudio(); });
+  $('#tAck').addEventListener('click', () => { $('#tAlert').hidden = true; });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#phoneBox').hidden) { $('#phoneBox').hidden = true; return; }
+    if (!$('#tAlert').hidden) { $('#tAlert').hidden = true; return; }
+    if (!$('#cAlert').hidden) $('#cAlert').hidden = true;
+  });
+  ['btnCam'].forEach((id) => $('#' + id).addEventListener('click', armAudio));
   $('#srcType').addEventListener('change', (e) => setNodeType(e.target.value));
   $('#thr').addEventListener('input', (e) => { S.thr = +e.target.value; $('#thrOut').textContent = S.thr; S.over = 0; updateStats(); });
   $('#dist').addEventListener('input', (e) => { S.maxDist = +e.target.value; $('#distOut').textContent = S.maxDist.toFixed(2); });
@@ -614,8 +978,424 @@
   $('#btnIndia').addEventListener('click', () => map.flyToBounds([[7.5, 68.0], [35.5, 97.5]], { duration: 0.8 }));
   $('#btnCity').addEventListener('click', () => map.flyTo([S.node.lat, S.node.lon], 13, { duration: 0.8 }));
 
+
+  // ---------- shared clip helpers ----------
+  const fmtT = (t) => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const once = (el, ev, ms) => new Promise((res) => {
+    let done = false;
+    const f = () => { if (done) return; done = true; el.removeEventListener(ev, f); res(true); };
+    el.addEventListener(ev, f);
+    setTimeout(() => { if (!done) { done = true; el.removeEventListener(ev, f); res(false); } }, ms);
+  });
+  async function openClip(file) {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const ok = once(v, 'loadeddata', 20000);
+    v.src = URL.createObjectURL(file);
+    if (!(await ok)) throw new Error('Could not read ' + file.name + '. Try an MP4 file.');
+    if (!isFinite(v.duration)) { const d = once(v, 'durationchange', 6000); v.currentTime = 1e7; await d; const s = once(v, 'seeked', 4000); v.currentTime = 0; await s; }
+    return v;
+  }
+  function closeClip(v) { try { URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } catch {} }
+  async function seekTo(v, t) { const s = once(v, 'seeked', 5000); v.currentTime = t; await s; }
+  function cropFace(src, b, size) {
+    const c = document.createElement('canvas'); c.width = c.height = size || 96;
+    const s = Math.max(b.width, b.height) * 1.6, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    const g = c.getContext('2d'); g.fillStyle = '#050607'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, c.width, c.height);
+    return c;
+  }
+  const SWEEP_OPTS = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.4 });
+  function frameCanvas(src, w, h, cv) {
+    const k = Math.min(1, 1280 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); return cv;
+  }
+
+  // ---------- target from a video: average the main face over many frames ----------
+  async function refFromVideo(file) {
+    let v; try { v = await openClip(file); } catch (e) { $('#refMsg').textContent = e.message; return; }
+    const dur = v.duration, n = Math.min(40, Math.max(6, Math.round(dur * 2))), cv = document.createElement('canvas');
+    const groups = [];
+    for (let i = 0; i < n; i++) {
+      const t = (dur * (i + 0.5)) / n;
+      await seekTo(v, t);
+      frameCanvas(v, v.videoWidth, v.videoHeight, cv);
+      const dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
+      for (const d of dets) {
+        if (d.detection.box.width < 40) continue;
+        let g = null, bd = 9;
+        for (const x of groups) { const dd = faceapi.euclideanDistance(x.c, d.descriptor); if (dd < bd) { bd = dd; g = x; } }
+        if (!g || bd >= 0.45) { g = { c: Float32Array.from(d.descriptor), n: 0, area: 0, thumb: null }; groups.push(g); }
+        g.n++; for (let k = 0; k < 128; k++) g.c[k] += (d.descriptor[k] - g.c[k]) / g.n;
+        if (d.detection.box.area > g.area) { g.area = d.detection.box.area; g.thumb = cropFace(cv, d.detection.box, 144); }
+      }
+      $('#refMsg').textContent = 'Reading faces across the video… ' + Math.round(((i + 1) / n) * 100) + '%';
+    }
+    closeClip(v);
+    const main = groups.sort((a, b) => b.n - a.n)[0];
+    if (!main || main.n < 2) { S.ref = null; $('#refMsg').textContent = 'No face was clear enough in that video. Use a clip where the face is large and front-facing.'; return; }
+    S.ref = main.c;
+    const tc = $('#refThumb').getContext('2d'); tc.drawImage(main.thumb, 0, 0, 144, 144);
+    $('#refMsg').innerHTML = '<b>Target set from video.</b> Face print averaged over ' + main.n + ' frames of ' + esc(file.name.slice(0, 30)) + (groups.length > 1 ? ' (the person seen most; ' + (groups.length - 1) + ' other face' + (groups.length > 2 ? 's' : '') + ' ignored)' : '') + '. Every face in the feed is now compared with it.';
+    $('#scanLine').textContent = S.running ? 'Watching the feed for the target.' : 'Start the camera, load footage, or run a footage sweep.';
+    toast('Target set from ' + main.n + ' video frames.');
+    if (S.mode === 'image' && raw.width > 1) { S.faces = await detectFaces(raw); draw(raw); updateStats(); evaluate(); }
+  }
+
+  // ---------- footage sweep: the same face across many clips ----------
+  const SW = { clips: [], clusters: [], rows: [], target: null, busy: false, cancel: false, layer: L.layerGroup().addTo(map), trail: L.layerGroup().addTo(map) };
+  function placeClips() {
+    SW.layer.clearLayers();
+    const n = SW.clips.length;
+    SW.clips.forEach((c, i) => {
+      if (!c.pos) { const a = (i / Math.max(1, n)) * Math.PI * 2 - Math.PI / 2; c.pos = [S.node.lat + 0.011 * Math.sin(a), S.node.lon + 0.013 * Math.cos(a)]; }
+      const m = L.marker(c.pos, { draggable: true, title: c.tag, icon: L.divIcon({ className: '', html: '<div class="swicon">' + c.tag + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) });
+      m.bindTooltip(c.tag + ' · ' + esc(c.file.name.slice(0, 30)) + '<br>Drag to where this camera stands');
+      m.on('dragend', () => { const p = m.getLatLng(); c.pos = [p.lat, p.lng]; });
+      m.addTo(SW.layer);
+    });
+  }
+  function loadClips(files) {
+    const list = [...files].filter((f) => /^(video|image)\//.test(f.type));
+    SW.clips = list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, 8)
+      .map((f, i) => ({ file: f, tag: 'F' + (i + 1), kind: f.type.startsWith('image') ? 'still' : 'clip', pos: null }));
+    $('#clipList').innerHTML = SW.clips.map((c) => '<div><b>' + c.tag + '</b><span>' + esc(c.file.name.slice(0, 34)) + ' · ' + c.kind + ' · ' + (c.file.size / 1048576).toFixed(1) + ' MB</span></div>').join('');
+    $('#btnSweep').disabled = !SW.clips.length;
+    $('#swMsg').className = 'scanline';
+    $('#swMsg').textContent = SW.clips.length ? SW.clips.length + ' loaded. Press Run sweep.' + (list.length > 8 ? ' Only the first 8 are used.' : '') : 'Those files are not videos or images.';
+    SW.trail.clearLayers(); placeClips();
+    if (SW.clips.length) map.flyTo([S.node.lat, S.node.lon], 14, { duration: 0.6 });
+  }
+  function note(cell, ci, t, box, src, dist) {
+    const p = cell.per[ci] || (cell.per[ci] = { n: 0, first: t, area: 0, thumb: null, best: 9 });
+    p.n++; if (t < p.first) p.first = t; if (dist !== undefined && dist < p.best) p.best = dist;
+    if (box.area > p.area) { p.area = box.area; p.thumb = cropFace(src, box, 96).toDataURL('image/jpeg', 0.75); }
+  }
+  function addFace(d, ci, t, src) {
+    const desc = d.descriptor, box = d.detection.box;
+    let best = null, bd = 9;
+    for (const cl of SW.clusters) { const x = faceapi.euclideanDistance(cl.c, desc); if (x < bd) { bd = x; best = cl; } }
+    // A second face from the same frame can never be the same person: start a new group instead.
+    if (!best || bd >= SW.join || best.fr.has(SW.frame)) { best = { c: Float32Array.from(desc), n: 0, per: {}, fr: new Set() }; SW.clusters.push(best); }
+    best.fr.add(SW.frame);
+    best.n++; for (let k = 0; k < 128; k++) best.c[k] += (desc[k] - best.c[k]) / best.n;
+    note(best, ci, t, box, src);
+    if (SW.target) { const td = faceapi.euclideanDistance(SW.ref, desc); if (td < SW.maxDist) { SW.target.n++; note(SW.target, ci, t, box, src, td); } }
+  }
+  // One person cannot sit in two places in the same frame, so groups that share a frame never merge.
+  const together = (a, b) => { const [x, y] = a.fr.size < b.fr.size ? [a.fr, b.fr] : [b.fr, a.fr]; for (const f of x) if (y.has(f)) return true; return false; };
+  function mergeClusters() {
+    mergePass(SW.join * 0.9);
+  }
+  function mergePass(limit) {
+    if (SW.clusters.length > 300) return;
+    for (let guard = 0; guard < 500; guard++) {
+      let pair = null, bd = limit;
+      for (let i = 0; i < SW.clusters.length; i++) for (let j = i + 1; j < SW.clusters.length; j++) {
+        const d = faceapi.euclideanDistance(SW.clusters[i].c, SW.clusters[j].c);
+        if (d < bd && !together(SW.clusters[i], SW.clusters[j])) { bd = d; pair = [i, j]; }
+      }
+      if (!pair) return;
+      const a = SW.clusters[pair[0]], b = SW.clusters[pair[1]], n = a.n + b.n;
+      b.fr.forEach((f) => a.fr.add(f));
+      for (let k = 0; k < 128; k++) a.c[k] = (a.c[k] * a.n + b.c[k] * b.n) / n;
+      a.n = n;
+      for (const ci in b.per) {
+        const p = b.per[ci], q = a.per[ci];
+        if (!q) a.per[ci] = p; else { q.n += p.n; q.first = Math.min(q.first, p.first); if (p.area > q.area) { q.area = p.area; q.thumb = p.thumb; } }
+      }
+      SW.clusters.splice(pair[1], 1);
+    }
+  }
+  async function runSweep() {
+    if (SW.busy) { SW.cancel = true; return; }
+    if (!SW.clips.length) return;
+    try { await loadModels(); } catch { return; }
+    if (S.running && S.mode !== 'image') { stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Live feed paused for the footage sweep.<br>Start it again when the sweep is done.'; }
+    SW.busy = true; SW.cancel = false; SW.clusters = []; SW.join = +$('#swJoin').value; SW.trail.clearLayers();
+    SW.ref = S.ref; SW.maxDist = S.maxDist; SW.target = S.ref ? { n: 0, per: {} } : null;
+    const step = +$('#swStep').value, cv = document.createElement('canvas'), bar = $('#swBar'), msg = $('#swMsg');
+    $('#btnSweep').textContent = 'Stop sweep'; bar.hidden = false; bar.value = 0; msg.className = 'scanline';
+    let faces = 0, frames = 0; const t0 = Date.now();
+    const rot = document.createElement('canvas');
+    const scan = async (src, w, h, ci, t) => {
+      frameCanvas(src, w, h, cv);
+      SW.frame = ci + ':' + t.toFixed(2);
+      let img = cv, dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
+      // Phone clips are often filmed sideways: if nothing is found, try the frame turned both ways.
+      for (const a of [Math.PI / 2, -Math.PI / 2]) {
+        if (dets.length) break;
+        rot.width = cv.height; rot.height = cv.width;
+        const g = rot.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(rot.width / 2, rot.height / 2); g.rotate(a); g.drawImage(cv, -cv.width / 2, -cv.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+        dets = await faceapi.detectAllFaces(rot, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors(); img = rot;
+      }
+      for (const d of dets) { if (d.detection.box.width < 28) continue; addFace(d, ci, t, img); faces++; }
+      frames++;
+    };
+    try {
+      for (let ci = 0; ci < SW.clips.length && !SW.cancel; ci++) {
+        const clip = SW.clips[ci];
+        if (clip.kind === 'still') {
+          const url = URL.createObjectURL(clip.file), im = new Image(); im.src = url;
+          try { await im.decode(); await scan(im, im.naturalWidth, im.naturalHeight, ci, 0); } catch { toast('Could not read ' + clip.file.name); }
+          URL.revokeObjectURL(url);
+          bar.value = (ci + 1) / SW.clips.length;
+          msg.textContent = clip.tag + ' scanned · ' + faces + ' faces read so far';
+          continue;
+        }
+        let v; try { v = await openClip(clip.file); } catch (e) { toast(e.message); continue; }
+        const dur = v.duration, st = Math.max(step, dur / 180);
+        for (let t = 0; t < dur && !SW.cancel; t += st) {
+          await seekTo(v, Math.min(t + 0.05, Math.max(0, dur - 0.05)));
+          await scan(v, v.videoWidth, v.videoHeight, ci, t);
+          bar.value = (ci + Math.min(1, t / dur)) / SW.clips.length;
+          msg.textContent = clip.tag + ' · ' + fmtT(t) + ' of ' + fmtT(dur) + ' · ' + faces + ' faces read so far';
+        }
+        closeClip(v);
+      }
+    } finally {
+      SW.busy = false; $('#btnSweep').textContent = 'Run sweep'; bar.hidden = true;
+    }
+    mergeClusters();
+    const multi = SW.clusters.filter((c) => Object.keys(c.per).length >= 2);
+    const tIn = SW.target ? Object.keys(SW.target.per).map(Number).sort((a, b) => a - b) : [];
+    SW.summary = frames + ' frames and ' + faces + ' faces read in ' + Math.round((Date.now() - t0) / 1000) + ' s · about ' + SW.clusters.length + ' distinct people · ' + multi.length + ' seen in 2 or more clips' + (SW.target ? ' · target in ' + tIn.length + ' of ' + SW.clips.length + ' clips' : '');
+    msg.textContent = (SW.cancel ? 'Stopped early. ' : '') + SW.summary + '.';
+    msg.className = 'scanline' + (tIn.length ? ' hit' : '');
+    $('#btnSweepOpen').hidden = false;
+    if (tIn.length) {
+      const bestCi = tIn.slice().sort((a, b) => SW.target.per[a].best - SW.target.per[b].best)[0];
+      addIncident('target', 'Target found in footage', 'Designated person found in ' + tIn.length + ' of ' + SW.clips.length + ' clips: ' + tIn.map((ci) => SW.clips[ci].tag + (SW.clips[ci].kind === 'clip' ? ' at ' + fmtT(SW.target.per[ci].first) : '')).join(', ') + '. Officer to verify each frame.', SW.target.per[bestCi].thumb);
+      siren();
+    } else {
+      addIncident('scan', 'Footage sweep', SW.summary + '.', null);
+    }
+    renderSweep(); $('#swPanel').hidden = false;
+  }
+  function rowHtml(c, key, isT, idx) {
+    const ids = Object.keys(c.per).map(Number);
+    const rep = c.per[ids.slice().sort((a, b) => c.per[b].area - c.per[a].area)[0]];
+    const sightings = ids.reduce((s, i) => s + c.per[i].n, 0);
+    let h = '<tr' + (isT ? ' class="tgt"' : '') + '><td><div class="who">' + (rep && rep.thumb ? '<img alt="" src="' + rep.thumb + '">' : '') +
+      '<div><b>' + (isT ? 'TARGET' : 'Person ' + idx) + '</b><small>in ' + ids.length + ' of ' + SW.clips.length + ' clips · ' + sightings + ' sighting' + (sightings > 1 ? 's' : '') + '</small></div></div></td>';
+    SW.clips.forEach((clip, ci) => {
+      const p = c.per[ci];
+      h += p ? '<td><div class="hit"><img alt="" src="' + p.thumb + '"><span>' + (clip.kind === 'still' ? 'still' : 'at ' + fmtT(p.first)) + (isT ? ' · ' + p.best.toFixed(2) : '') + '</span></div></td>' : '<td class="miss">not seen</td>';
+    });
+    return h + '<td><button class="btn" type="button" data-trail="' + key + '">Map</button></td></tr>';
+  }
+  function renderSweep() {
+    const cols = SW.clips.length + 2;
+    $('#swHead').innerHTML = '<tr><th>Person</th>' + SW.clips.map((c) => '<th>' + c.tag + ' · ' + esc(c.file.name.slice(0, 22)) + '</th>').join('') + '<th></th></tr>';
+    SW.rows = SW.clusters.filter((c) => Object.keys(c.per).length >= 2)
+      .sort((a, b) => Object.keys(b.per).length - Object.keys(a.per).length || b.n - a.n).slice(0, 40);
+    let html = '';
+    if (SW.target) html += Object.keys(SW.target.per).length ? rowHtml(SW.target, 't', true, 0)
+      : '<tr class="tgt"><td colspan="' + cols + '"><div class="who"><div><b>TARGET</b><small>not found in any clip at strictness ' + SW.maxDist.toFixed(2) + '</small></div></div></td></tr>';
+    html += SW.rows.map((c, i) => rowHtml(c, i, false, i + 1)).join('');
+    if (!SW.rows.length) html += '<tr><td colspan="' + cols + '" class="miss">No face was seen in more than one clip.</td></tr>';
+    $('#swRows').innerHTML = html;
+    $('#swSum').textContent = SW.summary;
+  }
+  function showTrail(c, name) {
+    SW.trail.clearLayers();
+    const ids = Object.keys(c.per).map(Number).sort((a, b) => a - b), pts = ids.map((ci) => SW.clips[ci].pos);
+    if (pts.length > 1) L.polyline(pts, { color: '#ff3b30', weight: 3, dashArray: '7 7' }).addTo(SW.trail);
+    ids.forEach((ci, i) => {
+      const p = c.per[ci];
+      L.circleMarker(SW.clips[ci].pos, { radius: 19, color: '#ff3b30', weight: 3, fill: false }).addTo(SW.trail)
+        .bindPopup('<div class="pop"><h4>' + esc(name) + ' · ' + SW.clips[ci].tag + '</h4><div class="meta">' + esc(SW.clips[ci].file.name) + (SW.clips[ci].kind === 'clip' ? ' · first at ' + fmtT(p.first) : '') + ' · ' + p.n + ' sighting' + (p.n > 1 ? 's' : '') + '</div><img alt="" src="' + p.thumb + '"></div>');
+    });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.5), { maxZoom: 15 });
+    toast(name + ': seen at ' + pts.length + ' camera point' + (pts.length > 1 ? 's' : '') + '. Drag the F markers to where each camera really stands.');
+  }
+  function sweepCsv() {
+    const rows = [['person', 'clip', 'file', 'first_seen', 'sightings', 'distance_to_target']];
+    const add = (c, name) => Object.keys(c.per).forEach((ci) => { const p = c.per[ci], cl = SW.clips[ci]; rows.push([name, cl.tag, cl.file.name, cl.kind === 'clip' ? fmtT(p.first) : 'still', p.n, p.best < 9 ? p.best.toFixed(2) : '']); });
+    if (SW.target) add(SW.target, 'TARGET');
+    SW.rows.forEach((c, i) => add(c, 'Person ' + (i + 1)));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = 'nayan-footage-sweep.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  $('#fileSweep').addEventListener('change', (e) => { if (e.target.files.length) loadClips(e.target.files); e.target.value = ''; });
+  $('#btnSweep').addEventListener('click', () => { armAudio(); runSweep(); });
+  $('#btnSweepOpen').addEventListener('click', () => { $('#swPanel').hidden = false; });
+  $('#swClose').addEventListener('click', () => { $('#swPanel').hidden = true; });
+  $('#swCsv').addEventListener('click', sweepCsv);
+  $('#swRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-trail]'); if (!b) return;
+    const k = b.dataset.trail, c = k === 't' ? SW.target : SW.rows[+k];
+    if (!c) return;
+    $('#swPanel').hidden = true; showTrail(c, k === 't' ? 'Target' : 'Person ' + (+k + 1));
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#swPanel').hidden) $('#swPanel').hidden = true; });
+
+  // ---------- operator face lock ----------
+  const GKEY = 'nayan.operator';
+  const gate = $('#gate'), gvid = $('#gvid'), gcv = $('#gcv'), gctx = gcv.getContext('2d');
+  let gStream = null, gRun = false, gBusy = false, okStreak = 0, badStreak = 0, lastDeny = 0;
+  function getOp() { try { const o = JSON.parse(localStorage.getItem(GKEY) || 'null'); return o && Array.isArray(o.d) && o.d.length === 128 ? o : null; } catch { return null; } }
+  function setOp(o) { try { if (o) localStorage.setItem(GKEY, JSON.stringify(o)); else localStorage.removeItem(GKEY); return true; } catch { return false; } }
+  function gState(text, cls) { const el = $('#gstate'); el.textContent = text; el.className = 'gstate' + (cls ? ' ' + cls : ''); }
+  function gStop() { gRun = false; if (gStream) { gStream.getTracks().forEach((t) => t.stop()); gStream = null; } }
+  function gDraw(det, color) {
+    if (!gvid.videoWidth) return;
+    if (gcv.width !== gvid.videoWidth) { gcv.width = gvid.videoWidth; gcv.height = gvid.videoHeight; }
+    gctx.clearRect(0, 0, gcv.width, gcv.height);
+    if (!det) return;
+    const b = det.detection.box;
+    gctx.strokeStyle = color; gctx.lineWidth = Math.max(3, gcv.width / 200); gctx.strokeRect(b.x, b.y, b.width, b.height);
+  }
+  async function openGate() {
+    gate.hidden = false; okStreak = 0; badStreak = 0;
+    $('#gateMsg').textContent = 'Loading face models…'; gState('Waiting for camera', '');
+    try { await loadModels(); } catch { $('#gateMsg').textContent = 'Face models did not load. Check the connection and reload.'; return; }
+    try {
+      gStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      gvid.srcObject = gStream; await gvid.play();
+    } catch (e) { $('#gateMsg').textContent = 'Camera not available: ' + e.message; gState('Locked', 'no'); return; }
+    const op = getOp();
+    $('#genroll').hidden = !!op;
+    $('#gateMsg').textContent = op ? 'Look at the camera. Only ' + op.name + ' can open this console.' : 'No operator is enrolled on this console yet. Look at the camera and enroll your face.';
+    gState(op ? 'Locked · looking for ' + op.name : 'Not enrolled', '');
+    gRun = true; gLoop();
+  }
+  async function gLoop() {
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+    while (gRun) {
+      if (!gBusy && gvid.readyState >= 2 && gvid.videoWidth) {
+        try {
+          const det = await faceapi.detectSingleFace(gvid, opts).withFaceLandmarks().withFaceDescriptor();
+          const op = getOp();
+          if (!op) { gDraw(det, '#f39c1f'); }
+          else if (!det) { gDraw(null); okStreak = 0; gState('Locked · no face in view', ''); }
+          else {
+            const d = faceapi.euclideanDistance(op.d, det.descriptor);
+            if (d < 0.45) {
+              okStreak++; badStreak = 0; gDraw(det, '#3ecf7a'); gState('Matching ' + op.name + ' · distance ' + d.toFixed(2), 'ok');
+              if (okStreak >= 3) { grant(op, d); return; }
+            } else {
+              badStreak++; okStreak = 0; gDraw(det, '#ff5a4e');
+              if (badStreak >= 4) { gState('Access denied · face not recognised · distance ' + d.toFixed(2), 'no'); denyLog(det, d); }
+              else gState('Checking · distance ' + d.toFixed(2), '');
+            }
+          }
+        } catch (e) { console.warn(e); }
+      }
+      await sleep(150);
+    }
+  }
+  function grant(op, d) {
+    gState('Access granted · ' + op.name, 'ok');
+    gStop();
+    addIncident('scan', 'Console unlocked', 'Operator ' + op.name + ' verified by face (distance ' + d.toFixed(2) + ').', null);
+    setTimeout(() => { gate.hidden = true; gctx.clearRect(0, 0, gcv.width, gcv.height); toast('Welcome, ' + op.name + '. Console unlocked.'); }, 700);
+  }
+  function denyLog(det, d) {
+    const now = Date.now();
+    if (now - lastDeny < 10000) return;
+    lastDeny = now;
+    const b = det.detection.box, c = document.createElement('canvas');
+    const x = Math.max(0, b.x - b.width * .3), y = Math.max(0, b.y - b.height * .35), w = Math.min(gvid.videoWidth - x, b.width * 1.6), h = Math.min(gvid.videoHeight - y, b.height * 1.7);
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    c.getContext('2d').drawImage(gvid, x, y, w, h, 0, 0, c.width, c.height);
+    addIncident('crowd', 'Unauthorised console access', 'Face did not match the enrolled operator (distance ' + d.toFixed(2) + '). Console stayed locked.', c.toDataURL('image/jpeg', .75));
+  }
+  async function enroll() {
+    if (gBusy) return;
+    gBusy = true;
+    const name = ($('#gname').value || '').trim() || 'Operator';
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 });
+    const ds = [];
+    gState('Hold still, reading your face…', '');
+    for (let i = 0; i < 8 && ds.length < 5; i++) {
+      try { const det = await faceapi.detectSingleFace(gvid, opts).withFaceLandmarks().withFaceDescriptor(); if (det) ds.push(det.descriptor); } catch (e) { console.warn(e); }
+      await sleep(220);
+    }
+    gBusy = false;
+    if (ds.length < 3) { gState('Could not see one clear face. Face the camera and try again.', 'no'); return; }
+    const avg = new Array(128).fill(0);
+    ds.forEach((d) => { for (let i = 0; i < 128; i++) avg[i] += d[i] / ds.length; });
+    if (!setOp({ name, d: avg, at: new Date().toISOString() })) { gState('This browser blocked saving the operator.', 'no'); return; }
+    $('#genroll').hidden = true;
+    $('#gateMsg').textContent = 'Enrolled ' + name + '. Verifying now: only ' + name + ' can open this console.';
+    okStreak = 0; badStreak = 0;
+    gState('Locked · looking for ' + name, '');
+  }
+  $('#gEnroll').addEventListener('click', enroll);
+  $('#btnLock').addEventListener('click', () => { if (gate.hidden) openGate(); });
+  $('#btnOp').addEventListener('click', () => { if (!gate.hidden) return; setOp(null); openGate(); });
+  // Presenter escape hatch if the venue camera fails: Shift + Alt + U.
+  addEventListener('keydown', (e) => { if (e.shiftKey && e.altKey && (e.key === 'U' || e.key === 'u' || e.code === 'KeyU')) { gStop(); gate.hidden = true; toast('Face lock skipped for this session.'); } });
+
+  // ---------- place intelligence: NASA layers and NASA POWER climate ----------
+  const PLACES = [
+    ['TGiCCC, Hyderabad (approx.)', 17.4136, 78.4366], ['Charminar, Hyderabad', 17.3616, 78.4747], ['India Gate, New Delhi', 28.6129, 77.2295],
+    ['Gateway of India, Mumbai', 18.9220, 72.8347], ['Taj Mahal, Agra', 27.1751, 78.0421], ['Marina Beach, Chennai', 13.0500, 80.2824],
+    ['Burj Khalifa, Dubai', 25.1972, 55.2744], ['Big Ben, London', 51.5007, -0.1246], ['Eiffel Tower, Paris', 48.8584, 2.2945],
+    ['Times Square, New York', 40.7580, -73.9855], ['Statue of Liberty, New York', 40.6892, -74.0445], ['Shibuya Crossing, Tokyo', 35.6595, 139.7005],
+  ];
+  const sel = $('#place');
+  sel.innerHTML = PLACES.map((p, i) => '<option value="' + i + '">' + esc(p[0]) + '</option>').join('');
+  let pReq = 0;
+  async function placeIntel(name, lat, lon) {
+    const id = ++pReq;
+    $('#pinfo').innerHTML = '<b>' + esc(name) + '</b> · ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + '<br>Reading NASA POWER…';
+    $('#pchart').innerHTML = ''; ['#pTrend', '#pDelta', '#pRain'].forEach((k) => { $(k).textContent = '--'; });
+    try {
+      const u = 'https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M,PRECTOTCORR&community=RE&longitude=' + lon.toFixed(4) + '&latitude=' + lat.toFixed(4) + '&start=2001&end=2024&format=JSON';
+      const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); if (id !== pReq) return;
+      const T = j.properties.parameter.T2M, R = j.properties.parameter.PRECTOTCORR;
+      const ys = [], ts = [], rs = [];
+      for (let y = 2001; y <= 2024; y++) { const t = T[y + '13'], rr = R[y + '13']; if (t > -900 && rr > -900) { ys.push(y); ts.push(t); rs.push(rr * 365.25); } }
+      if (ys.length < 5) throw new Error('not enough years');
+      const n = ys.length, mx = ys.reduce((a, b) => a + b) / n, my = ts.reduce((a, b) => a + b) / n;
+      let num = 0, den = 0; for (let i = 0; i < n; i++) { num += (ys[i] - mx) * (ts[i] - my); den += (ys[i] - mx) ** 2; }
+      const slope = num / den;
+      $('#pTrend').textContent = (slope >= 0 ? '+' : '') + (slope * 10).toFixed(2) + ' °C/dec';
+      $('#pDelta').textContent = ts[0].toFixed(1) + ' → ' + ts[n - 1].toFixed(1) + ' °C';
+      $('#pRain').textContent = Math.round(rs.reduce((a, b) => a + b) / n) + ' mm';
+      $('#pinfo').innerHTML = '<b>' + esc(name) + '</b> · ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + '<br>Annual mean air temperature (line) and rainfall (bars), ' + ys[0] + ' to ' + ys[n - 1] + '.';
+      const W = 400, H = 170, pl = 30, pr = 8, pt = 12, pb = 22;
+      const tMin = Math.min(...ts) - .2, tMax = Math.max(...ts) + .2, rMax = Math.max(...rs);
+      const X = (i) => pl + i * (W - pl - pr) / (n - 1), Yt = (t) => pt + (tMax - t) / (tMax - tMin) * (H - pt - pb);
+      let g = '';
+      const bw = (W - pl - pr) / n * .6;
+      rs.forEach((v, i) => { const h = v / rMax * (H - pt - pb) * .55; g += '<rect x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + (H - pb - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#4fc3d9" opacity=".35"/>'; });
+      g += '<polyline fill="none" stroke="#f39c1f" stroke-width="2" vector-effect="non-scaling-stroke" points="' + ts.map((t, i) => X(i).toFixed(1) + ',' + Yt(t).toFixed(1)).join(' ') + '"/>';
+      const y0 = my - slope * (mx - ys[0]), y1 = my + slope * (ys[n - 1] - mx);
+      g += '<line x1="' + X(0) + '" y1="' + Yt(y0).toFixed(1) + '" x2="' + X(n - 1) + '" y2="' + Yt(y1).toFixed(1) + '" stroke="#ece9e2" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>';
+      g += '<g font-family="IBM Plex Mono, monospace" font-size="10" fill="#8c96a1"><text x="2" y="' + (Yt(tMax - .2) + 4).toFixed(0) + '">' + (tMax - .2).toFixed(1) + '</text><text x="2" y="' + (Yt(tMin + .2) + 4).toFixed(0) + '">' + (tMin + .2).toFixed(1) + '</text><text x="' + pl + '" y="' + (H - 6) + '">' + ys[0] + '</text><text x="' + (W - pr - 28) + '" y="' + (H - 6) + '">' + ys[n - 1] + '</text></g>';
+      $('#pchart').innerHTML = g;
+    } catch (e) {
+      if (id !== pReq) return;
+      $('#pinfo').innerHTML = '<b>' + esc(name) + '</b><br>NASA POWER could not be read right now (' + esc(e.message) + ').';
+    }
+  }
+  function flyPlace(i) { const p = PLACES[i]; map.flyTo([p[1], p[2]], 13, { duration: 1.2 }); placeIntel(p[0], p[1], p[2]); }
+  sel.addEventListener('change', () => flyPlace(+sel.value));
+  $('#btnHere').addEventListener('click', () => { const c = map.getCenter(); placeIntel('Map centre', c.lat, c.lng); });
+  function toggleBase(night) {
+    const btn = $('#btnNight');
+    if (night) { map.removeLayer(baseSatGroup); map.removeLayer(baseStreets); baseNight.addTo(map); if (map.getZoom() > 9) map.setZoom(9); }
+    else { map.removeLayer(baseNight); baseSatGroup.addTo(map); }
+    btn.setAttribute('aria-pressed', String(night));
+  }
+  $('#btnNight').addEventListener('click', () => toggleBase(!map.hasLayer(baseNight)));
+  function toggleOverlay(layer, btn) { if (map.hasLayer(layer)) map.removeLayer(layer); else layer.addTo(map); btn.setAttribute('aria-pressed', String(map.hasLayer(layer))); }
+  $('#btnHeat').addEventListener('click', (e) => { toggleOverlay(layHeat, e.currentTarget); if (map.hasLayer(layHeat) && map.getZoom() > 9) map.setZoom(9); });
+  $('#btnTrue').addEventListener('click', (e) => toggleOverlay(layTrue, e.currentTarget));
+  map.on('baselayerchange overlayadd overlayremove', () => {
+    $('#btnNight').setAttribute('aria-pressed', String(map.hasLayer(baseNight)));
+    $('#btnHeat').setAttribute('aria-pressed', String(map.hasLayer(layHeat)));
+    $('#btnTrue').setAttribute('aria-pressed', String(map.hasLayer(layTrue)));
+  });
+  placeIntel(PLACES[0][0], PLACES[0][1], PLACES[0][2]);
+
   renderNode();
   loadAlerts();
+  openGate();
   setInterval(loadAlerts, 5 * 60 * 1000);
   // Warm the models in the background so the first feed starts fast.
   setTimeout(() => { loadModels().catch(() => {}); }, 1500);
