@@ -79,6 +79,32 @@
   @media (prefers-reduced-motion: no-preference) { #tAlert:not(.lost) { animation: alarmbg 1s steps(2) infinite; } }
   @keyframes alarmbg { 50% { background: #8f1a13; } }
   .scanline { margin-top: 8px; font: 12px var(--mono); color: var(--mute); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .lbl { font-size: 13px; color: var(--mute); }
+  .cliplist { margin-top: 8px; display: grid; gap: 4px; font: 12px var(--mono); color: var(--mute); }
+  .cliplist div { display: flex; gap: 8px; } .cliplist b { color: var(--amber); font-weight: 600; min-width: 24px; }
+  progress#swBar { width: 100%; height: 6px; margin-top: 10px; accent-color: var(--amber); }
+  progress#swBar[hidden] { display: none; }
+  #swPanel { position: fixed; inset: 70px 20px 20px 20px; z-index: 8000; background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+  #swPanel[hidden] { display: none; }
+  .swhead { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .swhead h3 { margin: 0; font: 600 24px/1 var(--cond); letter-spacing: .02em; }
+  .swhead .sum { color: var(--mute); font-size: 13.5px; margin-right: auto; }
+  .swbody { overflow: auto; padding: 0 18px 18px; }
+  table.sw { border-collapse: separate; border-spacing: 0; width: 100%; }
+  table.sw th { position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: left; font: 600 11px var(--mono); color: var(--mute); padding: 12px 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.sw td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .who { display: flex; gap: 10px; align-items: center; min-width: 210px; }
+  .who img, .hit img { width: 60px; height: 60px; object-fit: cover; border-radius: 3px; display: block; }
+  .who img { border: 1px solid var(--line2); }
+  .who b { display: block; font: 600 17px/1.1 var(--cond); letter-spacing: .03em; }
+  .who small { color: var(--mute); font: 11.5px var(--mono); }
+  .hit { display: flex; flex-direction: column; gap: 4px; font: 11.5px var(--mono); }
+  .hit img { border: 2px solid var(--amber); }
+  td.miss { color: var(--dim); font: 12px var(--mono); }
+  tr.tgt td { background: rgba(255,59,48,.07); }
+  tr.tgt .who b { color: var(--red); } tr.tgt .hit img { border-color: var(--red); }
+  .swicon { width: 26px; height: 26px; border-radius: 50%; background: #11151a; border: 2px solid var(--amber); color: var(--amber); font: 600 11px/22px var(--mono); text-align: center; }
   .scanline.hit { color: var(--red); font-weight: 600; }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
@@ -234,9 +260,9 @@
       <section class="card" aria-labelledby="searchTitle">
         <div class="kicker">02 · Target search</div>
         <h2 id="searchTitle">Find one designated person in a crowd</h2>
-        <p class="help">Load a clear photo of the person you are looking for, such as a missing child or someone named in a lookout notice. Every face in the feed is compared with it. When one matches, the console raises a red alert, boxes that person and pins the sighting on the map.</p>
+        <p class="help">Load a clear photo, or a short video of the person talking, such as a missing child or someone named in a lookout notice. A video gives a stronger face print because many frames are averaged. Every face in the feed is compared with it. When one matches, the console raises a red alert, boxes that person and pins the sighting on the map.</p>
         <div class="row">
-          <label class="btn primary">Load reference photo<input type="file" id="fileRef" accept="image/*"></label>
+          <label class="btn primary">Load photo or video of target<input type="file" id="fileRef" accept="image/*,video/*"></label>
           <button class="btn" id="btnRefFeed" type="button">Capture from feed</button>
           <button class="btn" id="btnClearRef" type="button">Clear</button>
         </div>
@@ -246,8 +272,8 @@
         </div>
         <div class="scanline" id="scanLine" aria-live="polite"></div>
         <div class="ctrl">
-          <label for="dist">Match strictness (face distance below)</label><output id="distOut">0.50</output>
-          <input type="range" id="dist" min="0.30" max="0.65" step="0.01" value="0.50">
+          <label for="dist">Match strictness (face distance below)</label><output id="distOut">0.45</output>
+          <input type="range" id="dist" min="0.30" max="0.65" step="0.01" value="0.45">
           <span></span>
         </div>
         <div class="toggles">
@@ -255,8 +281,28 @@
         </div>
         <p class="note">A match is a lead, never an identification. The reference photo and all video stay in this browser and are gone on reload. Nothing is uploaded.</p>
       </section>
+      <section class="card" aria-labelledby="sweepTitle">
+        <div class="kicker">03 · Footage sweep</div>
+        <h2 id="sweepTitle">Find the same face across many clips</h2>
+        <p class="help">Load several clips or stills at once, such as CCTV from different cameras or different days. Nayan samples each one, reads every face and groups faces that belong to the same person. It lists who appears in more than one clip, and if a target is set in 02, which clips the target is in.</p>
+        <div class="row">
+          <label class="btn primary">Load clips<input type="file" id="fileSweep" accept="video/*,image/*" multiple></label>
+          <button class="btn" id="btnSweep" type="button" disabled>Run sweep</button>
+          <button class="btn" id="btnSweepOpen" type="button" hidden>Open results</button>
+        </div>
+        <div class="cliplist" id="clipList"></div>
+        <div class="row" style="margin-top:10px">
+          <label for="swStep" class="lbl">Sample every</label>
+          <select id="swStep"><option value="0.5">0.5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option></select>
+          <label for="swJoin" class="lbl">Same person below</label>
+          <select id="swJoin"><option value="0.40" selected>0.40 strict</option><option value="0.45">0.45 balanced</option><option value="0.50">0.50 loose</option></select>
+        </div>
+        <progress id="swBar" max="1" value="0" hidden></progress>
+        <div class="scanline" id="swMsg"></div>
+        <p class="note">Grouping is automatic: it can merge two look-alikes or split one person in two. Each group is a lead for an officer to review against the frames it came from. Everything runs in this browser.</p>
+      </section>
       <section class="card" aria-labelledby="placeTitle">
-        <div class="kicker">03 · Place intelligence</div>
+        <div class="kicker">04 · Place intelligence</div>
         <h2 id="placeTitle">Fly anywhere, read its climate</h2>
         <p class="help">Pick a place to fly the map there and pull 24 years of NASA POWER climate data for it. Switch on night vision or the heat map to see the city the way satellites do.</p>
         <div class="row">
@@ -284,7 +330,7 @@
       <div id="map" role="region" aria-label="City map with alerts, nodes and incidents"></div>
       <div class="log">
         <div class="loghead">
-          <div class="kicker">04 · Incident log</div>
+          <div class="kicker">05 · Incident log</div>
           <button class="btn" id="btnIndia" type="button">India alerts</button>
           <button class="btn" id="btnCity" type="button">Hyderabad</button>
           <button class="btn" id="btnCsv" type="button">Export CSV</button>
@@ -313,6 +359,10 @@
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="swPanel" role="dialog" aria-labelledby="swH" hidden>
+  <div class="swhead"><h3 id="swH">Footage sweep</h3><div class="sum" id="swSum"></div><button class="btn" id="swCsv" type="button">Export CSV</button><button class="btn" id="swClose" type="button">Close</button></div>
+  <div class="swbody"><table class="sw"><thead id="swHead"></thead><tbody id="swRows"></tbody></table></div>
+</div>
 <div id="tAlert" role="alert" hidden>
   <img id="tImg" alt="Matched face">
   <div class="tx"><b id="tHead">TARGET IN VIEW</b><span id="tSub"></span></div>
@@ -336,7 +386,7 @@
     coco: null, faceReady: false, loading: null,
     running: false, mode: null, stream: null, objectUrl: null,
     node: { id: 'CAM-01', type: 'cctv', lat: HOME.lat, lon: HOME.lon },
-    ref: null, thr: 8, maxDist: 0.5, blur: true, boxes: true,
+    ref: null, thr: 8, maxDist: 0.45, blur: true, boxes: true,
     objs: [], faces: [], over: 0, lastCrowd: 0, tOn: false, tLast: 0, sound: true,
     incidents: [], alerts: [], sachetAt: null, sachetOk: null,
   };
@@ -708,8 +758,9 @@
     await setRefFrom(c, 'Captured from ' + S.node.id + '.');
   }
   async function loadRef(file) {
-    $('#refMsg').textContent = 'Reading the photo…';
+    $('#refMsg').textContent = file.type.startsWith('video') ? 'Reading faces across the video…' : 'Reading the photo…';
     try { await loadModels(); } catch { $('#refMsg').textContent = 'AI models did not load.'; return; }
+    if (file.type.startsWith('video')) { await refFromVideo(file); return; }
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url;
     try { await img.decode(); } catch { $('#refMsg').textContent = 'Could not read that image.'; return; }
@@ -801,6 +852,238 @@
   $('#btnIndia').addEventListener('click', () => map.flyToBounds([[7.5, 68.0], [35.5, 97.5]], { duration: 0.8 }));
   $('#btnCity').addEventListener('click', () => map.flyTo([S.node.lat, S.node.lon], 13, { duration: 0.8 }));
 
+
+  // ---------- shared clip helpers ----------
+  const fmtT = (t) => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const once = (el, ev, ms) => new Promise((res) => {
+    let done = false;
+    const f = () => { if (done) return; done = true; el.removeEventListener(ev, f); res(true); };
+    el.addEventListener(ev, f);
+    setTimeout(() => { if (!done) { done = true; el.removeEventListener(ev, f); res(false); } }, ms);
+  });
+  async function openClip(file) {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const ok = once(v, 'loadeddata', 20000);
+    v.src = URL.createObjectURL(file);
+    if (!(await ok)) throw new Error('Could not read ' + file.name + '. Try an MP4 file.');
+    if (!isFinite(v.duration)) { const d = once(v, 'durationchange', 6000); v.currentTime = 1e7; await d; const s = once(v, 'seeked', 4000); v.currentTime = 0; await s; }
+    return v;
+  }
+  function closeClip(v) { try { URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } catch {} }
+  async function seekTo(v, t) { const s = once(v, 'seeked', 5000); v.currentTime = t; await s; }
+  function cropFace(src, b, size) {
+    const c = document.createElement('canvas'); c.width = c.height = size || 96;
+    const s = Math.max(b.width, b.height) * 1.6, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    const g = c.getContext('2d'); g.fillStyle = '#050607'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, c.width, c.height);
+    return c;
+  }
+  const SWEEP_OPTS = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.4 });
+  function frameCanvas(src, w, h, cv) {
+    const k = Math.min(1, 1280 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); return cv;
+  }
+
+  // ---------- target from a video: average the main face over many frames ----------
+  async function refFromVideo(file) {
+    let v; try { v = await openClip(file); } catch (e) { $('#refMsg').textContent = e.message; return; }
+    const dur = v.duration, n = Math.min(40, Math.max(6, Math.round(dur * 2))), cv = document.createElement('canvas');
+    const groups = [];
+    for (let i = 0; i < n; i++) {
+      const t = (dur * (i + 0.5)) / n;
+      await seekTo(v, t);
+      frameCanvas(v, v.videoWidth, v.videoHeight, cv);
+      const dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
+      for (const d of dets) {
+        if (d.detection.box.width < 40) continue;
+        let g = null, bd = 9;
+        for (const x of groups) { const dd = faceapi.euclideanDistance(x.c, d.descriptor); if (dd < bd) { bd = dd; g = x; } }
+        if (!g || bd >= 0.45) { g = { c: Float32Array.from(d.descriptor), n: 0, area: 0, thumb: null }; groups.push(g); }
+        g.n++; for (let k = 0; k < 128; k++) g.c[k] += (d.descriptor[k] - g.c[k]) / g.n;
+        if (d.detection.box.area > g.area) { g.area = d.detection.box.area; g.thumb = cropFace(cv, d.detection.box, 144); }
+      }
+      $('#refMsg').textContent = 'Reading faces across the video… ' + Math.round(((i + 1) / n) * 100) + '%';
+    }
+    closeClip(v);
+    const main = groups.sort((a, b) => b.n - a.n)[0];
+    if (!main || main.n < 2) { S.ref = null; $('#refMsg').textContent = 'No face was clear enough in that video. Use a clip where the face is large and front-facing.'; return; }
+    S.ref = main.c;
+    const tc = $('#refThumb').getContext('2d'); tc.drawImage(main.thumb, 0, 0, 144, 144);
+    $('#refMsg').innerHTML = '<b>Target set from video.</b> Face print averaged over ' + main.n + ' frames of ' + esc(file.name.slice(0, 30)) + (groups.length > 1 ? ' (the person seen most; ' + (groups.length - 1) + ' other face' + (groups.length > 2 ? 's' : '') + ' ignored)' : '') + '. Every face in the feed is now compared with it.';
+    $('#scanLine').textContent = S.running ? 'Watching the feed for the target.' : 'Start the camera, load footage, or run a footage sweep.';
+    toast('Target set from ' + main.n + ' video frames.');
+    if (S.mode === 'image' && raw.width > 1) { S.faces = await detectFaces(raw); draw(raw); updateStats(); evaluate(); }
+  }
+
+  // ---------- footage sweep: the same face across many clips ----------
+  const SW = { clips: [], clusters: [], rows: [], target: null, busy: false, cancel: false, layer: L.layerGroup().addTo(map), trail: L.layerGroup().addTo(map) };
+  function placeClips() {
+    SW.layer.clearLayers();
+    const n = SW.clips.length;
+    SW.clips.forEach((c, i) => {
+      if (!c.pos) { const a = (i / Math.max(1, n)) * Math.PI * 2 - Math.PI / 2; c.pos = [S.node.lat + 0.011 * Math.sin(a), S.node.lon + 0.013 * Math.cos(a)]; }
+      const m = L.marker(c.pos, { draggable: true, title: c.tag, icon: L.divIcon({ className: '', html: '<div class="swicon">' + c.tag + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) });
+      m.bindTooltip(c.tag + ' · ' + esc(c.file.name.slice(0, 30)) + '<br>Drag to where this camera stands');
+      m.on('dragend', () => { const p = m.getLatLng(); c.pos = [p.lat, p.lng]; });
+      m.addTo(SW.layer);
+    });
+  }
+  function loadClips(files) {
+    const list = [...files].filter((f) => /^(video|image)\//.test(f.type));
+    SW.clips = list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, 8)
+      .map((f, i) => ({ file: f, tag: 'F' + (i + 1), kind: f.type.startsWith('image') ? 'still' : 'clip', pos: null }));
+    $('#clipList').innerHTML = SW.clips.map((c) => '<div><b>' + c.tag + '</b><span>' + esc(c.file.name.slice(0, 34)) + ' · ' + c.kind + ' · ' + (c.file.size / 1048576).toFixed(1) + ' MB</span></div>').join('');
+    $('#btnSweep').disabled = !SW.clips.length;
+    $('#swMsg').className = 'scanline';
+    $('#swMsg').textContent = SW.clips.length ? SW.clips.length + ' loaded. Press Run sweep.' + (list.length > 8 ? ' Only the first 8 are used.' : '') : 'Those files are not videos or images.';
+    SW.trail.clearLayers(); placeClips();
+    if (SW.clips.length) map.flyTo([S.node.lat, S.node.lon], 14, { duration: 0.6 });
+  }
+  function note(cell, ci, t, box, src, dist) {
+    const p = cell.per[ci] || (cell.per[ci] = { n: 0, first: t, area: 0, thumb: null, best: 9 });
+    p.n++; if (t < p.first) p.first = t; if (dist !== undefined && dist < p.best) p.best = dist;
+    if (box.area > p.area) { p.area = box.area; p.thumb = cropFace(src, box, 96).toDataURL('image/jpeg', 0.75); }
+  }
+  function addFace(d, ci, t, src) {
+    const desc = d.descriptor, box = d.detection.box;
+    let best = null, bd = 9;
+    for (const cl of SW.clusters) { const x = faceapi.euclideanDistance(cl.c, desc); if (x < bd) { bd = x; best = cl; } }
+    if (!best || bd >= SW.join) { best = { c: Float32Array.from(desc), n: 0, per: {} }; SW.clusters.push(best); }
+    best.n++; for (let k = 0; k < 128; k++) best.c[k] += (desc[k] - best.c[k]) / best.n;
+    note(best, ci, t, box, src);
+    if (SW.target) { const td = faceapi.euclideanDistance(SW.ref, desc); if (td < SW.maxDist) { SW.target.n++; note(SW.target, ci, t, box, src, td); } }
+  }
+  function mergeClusters() {
+    for (let guard = 0; guard < 500; guard++) {
+      let pair = null;
+      for (let i = 0; i < SW.clusters.length && !pair; i++) for (let j = i + 1; j < SW.clusters.length; j++) {
+        if (faceapi.euclideanDistance(SW.clusters[i].c, SW.clusters[j].c) < SW.join * 0.9) { pair = [i, j]; break; }
+      }
+      if (!pair) return;
+      const a = SW.clusters[pair[0]], b = SW.clusters[pair[1]], n = a.n + b.n;
+      for (let k = 0; k < 128; k++) a.c[k] = (a.c[k] * a.n + b.c[k] * b.n) / n;
+      a.n = n;
+      for (const ci in b.per) {
+        const p = b.per[ci], q = a.per[ci];
+        if (!q) a.per[ci] = p; else { q.n += p.n; q.first = Math.min(q.first, p.first); if (p.area > q.area) { q.area = p.area; q.thumb = p.thumb; } }
+      }
+      SW.clusters.splice(pair[1], 1);
+    }
+  }
+  async function runSweep() {
+    if (SW.busy) { SW.cancel = true; return; }
+    if (!SW.clips.length) return;
+    try { await loadModels(); } catch { return; }
+    if (S.running && S.mode !== 'image') { stop(); $('#feedEmpty').hidden = false; $('#feedEmpty').innerHTML = 'Live feed paused for the footage sweep.<br>Start it again when the sweep is done.'; }
+    SW.busy = true; SW.cancel = false; SW.clusters = []; SW.join = +$('#swJoin').value; SW.trail.clearLayers();
+    SW.ref = S.ref; SW.maxDist = S.maxDist; SW.target = S.ref ? { n: 0, per: {} } : null;
+    const step = +$('#swStep').value, cv = document.createElement('canvas'), bar = $('#swBar'), msg = $('#swMsg');
+    $('#btnSweep').textContent = 'Stop sweep'; bar.hidden = false; bar.value = 0; msg.className = 'scanline';
+    let faces = 0, frames = 0; const t0 = Date.now();
+    const scan = async (src, w, h, ci, t) => {
+      frameCanvas(src, w, h, cv);
+      const dets = await faceapi.detectAllFaces(cv, SWEEP_OPTS()).withFaceLandmarks().withFaceDescriptors();
+      for (const d of dets) { if (d.detection.box.width < 28) continue; addFace(d, ci, t, cv); faces++; }
+      frames++;
+    };
+    try {
+      for (let ci = 0; ci < SW.clips.length && !SW.cancel; ci++) {
+        const clip = SW.clips[ci];
+        if (clip.kind === 'still') {
+          const url = URL.createObjectURL(clip.file), im = new Image(); im.src = url;
+          try { await im.decode(); await scan(im, im.naturalWidth, im.naturalHeight, ci, 0); } catch { toast('Could not read ' + clip.file.name); }
+          URL.revokeObjectURL(url);
+          bar.value = (ci + 1) / SW.clips.length;
+          msg.textContent = clip.tag + ' scanned · ' + faces + ' faces read so far';
+          continue;
+        }
+        let v; try { v = await openClip(clip.file); } catch (e) { toast(e.message); continue; }
+        const dur = v.duration, st = Math.max(step, dur / 180);
+        for (let t = 0; t < dur && !SW.cancel; t += st) {
+          await seekTo(v, Math.min(t + 0.05, Math.max(0, dur - 0.05)));
+          await scan(v, v.videoWidth, v.videoHeight, ci, t);
+          bar.value = (ci + Math.min(1, t / dur)) / SW.clips.length;
+          msg.textContent = clip.tag + ' · ' + fmtT(t) + ' of ' + fmtT(dur) + ' · ' + faces + ' faces read so far';
+        }
+        closeClip(v);
+      }
+    } finally {
+      SW.busy = false; $('#btnSweep').textContent = 'Run sweep'; bar.hidden = true;
+    }
+    mergeClusters();
+    const multi = SW.clusters.filter((c) => Object.keys(c.per).length >= 2);
+    const tIn = SW.target ? Object.keys(SW.target.per).map(Number).sort((a, b) => a - b) : [];
+    SW.summary = frames + ' frames and ' + faces + ' faces read in ' + Math.round((Date.now() - t0) / 1000) + ' s · about ' + SW.clusters.length + ' distinct people · ' + multi.length + ' seen in 2 or more clips' + (SW.target ? ' · target in ' + tIn.length + ' of ' + SW.clips.length + ' clips' : '');
+    msg.textContent = (SW.cancel ? 'Stopped early. ' : '') + SW.summary + '.';
+    msg.className = 'scanline' + (tIn.length ? ' hit' : '');
+    $('#btnSweepOpen').hidden = false;
+    if (tIn.length) {
+      const bestCi = tIn.slice().sort((a, b) => SW.target.per[a].best - SW.target.per[b].best)[0];
+      addIncident('target', 'Target found in footage', 'Designated person found in ' + tIn.length + ' of ' + SW.clips.length + ' clips: ' + tIn.map((ci) => SW.clips[ci].tag + (SW.clips[ci].kind === 'clip' ? ' at ' + fmtT(SW.target.per[ci].first) : '')).join(', ') + '. Officer to verify each frame.', SW.target.per[bestCi].thumb);
+      siren();
+    } else {
+      addIncident('scan', 'Footage sweep', SW.summary + '.', null);
+    }
+    renderSweep(); $('#swPanel').hidden = false;
+  }
+  function rowHtml(c, key, isT, idx) {
+    const ids = Object.keys(c.per).map(Number);
+    const rep = c.per[ids.slice().sort((a, b) => c.per[b].area - c.per[a].area)[0]];
+    const sightings = ids.reduce((s, i) => s + c.per[i].n, 0);
+    let h = '<tr' + (isT ? ' class="tgt"' : '') + '><td><div class="who">' + (rep && rep.thumb ? '<img alt="" src="' + rep.thumb + '">' : '') +
+      '<div><b>' + (isT ? 'TARGET' : 'Person ' + idx) + '</b><small>in ' + ids.length + ' of ' + SW.clips.length + ' clips · ' + sightings + ' sighting' + (sightings > 1 ? 's' : '') + '</small></div></div></td>';
+    SW.clips.forEach((clip, ci) => {
+      const p = c.per[ci];
+      h += p ? '<td><div class="hit"><img alt="" src="' + p.thumb + '"><span>' + (clip.kind === 'still' ? 'still' : 'at ' + fmtT(p.first)) + (isT ? ' · ' + p.best.toFixed(2) : '') + '</span></div></td>' : '<td class="miss">not seen</td>';
+    });
+    return h + '<td><button class="btn" type="button" data-trail="' + key + '">Map</button></td></tr>';
+  }
+  function renderSweep() {
+    const cols = SW.clips.length + 2;
+    $('#swHead').innerHTML = '<tr><th>Person</th>' + SW.clips.map((c) => '<th>' + c.tag + ' · ' + esc(c.file.name.slice(0, 22)) + '</th>').join('') + '<th></th></tr>';
+    SW.rows = SW.clusters.filter((c) => Object.keys(c.per).length >= 2)
+      .sort((a, b) => Object.keys(b.per).length - Object.keys(a.per).length || b.n - a.n).slice(0, 40);
+    let html = '';
+    if (SW.target) html += Object.keys(SW.target.per).length ? rowHtml(SW.target, 't', true, 0)
+      : '<tr class="tgt"><td colspan="' + cols + '"><div class="who"><div><b>TARGET</b><small>not found in any clip at strictness ' + SW.maxDist.toFixed(2) + '</small></div></div></td></tr>';
+    html += SW.rows.map((c, i) => rowHtml(c, i, false, i + 1)).join('');
+    if (!SW.rows.length) html += '<tr><td colspan="' + cols + '" class="miss">No face was seen in more than one clip.</td></tr>';
+    $('#swRows').innerHTML = html;
+    $('#swSum').textContent = SW.summary;
+  }
+  function showTrail(c, name) {
+    SW.trail.clearLayers();
+    const ids = Object.keys(c.per).map(Number).sort((a, b) => a - b), pts = ids.map((ci) => SW.clips[ci].pos);
+    if (pts.length > 1) L.polyline(pts, { color: '#ff3b30', weight: 3, dashArray: '7 7' }).addTo(SW.trail);
+    ids.forEach((ci, i) => {
+      const p = c.per[ci];
+      L.circleMarker(SW.clips[ci].pos, { radius: 19, color: '#ff3b30', weight: 3, fill: false }).addTo(SW.trail)
+        .bindPopup('<div class="pop"><h4>' + esc(name) + ' · ' + SW.clips[ci].tag + '</h4><div class="meta">' + esc(SW.clips[ci].file.name) + (SW.clips[ci].kind === 'clip' ? ' · first at ' + fmtT(p.first) : '') + ' · ' + p.n + ' sighting' + (p.n > 1 ? 's' : '') + '</div><img alt="" src="' + p.thumb + '"></div>');
+    });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.5), { maxZoom: 15 });
+    toast(name + ': seen at ' + pts.length + ' camera point' + (pts.length > 1 ? 's' : '') + '. Drag the F markers to where each camera really stands.');
+  }
+  function sweepCsv() {
+    const rows = [['person', 'clip', 'file', 'first_seen', 'sightings', 'distance_to_target']];
+    const add = (c, name) => Object.keys(c.per).forEach((ci) => { const p = c.per[ci], cl = SW.clips[ci]; rows.push([name, cl.tag, cl.file.name, cl.kind === 'clip' ? fmtT(p.first) : 'still', p.n, p.best < 9 ? p.best.toFixed(2) : '']); });
+    if (SW.target) add(SW.target, 'TARGET');
+    SW.rows.forEach((c, i) => add(c, 'Person ' + (i + 1)));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = 'nayan-footage-sweep.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  $('#fileSweep').addEventListener('change', (e) => { if (e.target.files.length) loadClips(e.target.files); e.target.value = ''; });
+  $('#btnSweep').addEventListener('click', () => { armAudio(); runSweep(); });
+  $('#btnSweepOpen').addEventListener('click', () => { $('#swPanel').hidden = false; });
+  $('#swClose').addEventListener('click', () => { $('#swPanel').hidden = true; });
+  $('#swCsv').addEventListener('click', sweepCsv);
+  $('#swRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-trail]'); if (!b) return;
+    const k = b.dataset.trail, c = k === 't' ? SW.target : SW.rows[+k];
+    if (!c) return;
+    $('#swPanel').hidden = true; showTrail(c, k === 't' ? 'Target' : 'Person ' + (+k + 1));
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#swPanel').hidden) $('#swPanel').hidden = true; });
 
   // ---------- operator face lock ----------
   const GKEY = 'nayan.operator';
