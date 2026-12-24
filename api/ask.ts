@@ -2,6 +2,7 @@ import { chat, tavily, send, MODELS, HttpError, type ChatMessage, type TavilyRes
 import { geocode } from './_places.js';
 import { layer, weather, km, type LayerId, type Signal } from './_signals.js';
 import { LANGS } from './_langs.js';
+import { person, use } from './_limits.js';
 
 /**
  * The Nayan agent. Nemotron reads the question, the machine and its parts, and answers by
@@ -141,8 +142,17 @@ interface Body {
 export default async function handler(req: { method: string; body: Body }, res: { status: (n: number) => { json: (b: unknown) => void } }) {
   try {
     if (req.method !== 'POST') throw new HttpError(405, 'POST only');
-    const { question, machine, parts = [], focused, history = [], mode = 'object', layers = [] } = req.body || ({} as Body);
+    const b = req.body || ({} as Body);
+    const list = (x: unknown, n: number, len: number) => (Array.isArray(x) ? x.slice(0, n).map((v) => String(v).slice(0, len)) : []);
+    const question = String(b.question || '').trim().slice(0, 1000), machine = String(b.machine || '').trim().slice(0, 200);
     if (!question || !machine) throw new HttpError(400, 'question and machine are required');
+    const parts = list(b.parts, 80, 80), layers = list(b.layers, 6, 20), focused = Number(b.focused) || 0;
+    const mode = b.mode === 'earth' ? 'earth' : 'object';
+    // Only what the viewer said and what Nayan answered: no other roles come in from the browser.
+    const history: ChatMessage[] = (Array.isArray(b.history) ? b.history : []).slice(-6)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant')).map((m) => ({ role: m.role, content: String(m.content ?? '').slice(0, 1500) }));
+    const who = person(req);
+    await use('ai', who);
     const earth = mode === 'earth';
     // Nayan's desk: no model building, lens tricks or isolation, only what serves an alert.
     const DESK = new Set(['build_model', 'set_lens', 'isolate', 'orbit']);
@@ -163,7 +173,7 @@ Rules:
 - Only say you did something if the tool result says it worked. If a tool failed or found nothing, say so plainly.` : `You are Nayan, a guide inside a hologram of a real machine: ${machine}.
 Parts on screen (index. name):
 ${partList}
-${focused && focused > 0 ? `The viewer has part ${focused} selected.` : ''}
+${focused > 0 ? `The viewer has part ${focused} selected.` : ''}
 Rules:
 - Before stating any fact, number or date, call web_search. Only state what the results support.
 - When the answer concerns a part, call focus_part with its index. Use set_explode when it helps the viewer see.
@@ -172,7 +182,7 @@ Rules:
 
     const messages: ChatMessage[] = [
       { role: 'system', content: system },
-      ...history.slice(-6),
+      ...history,
       { role: 'user', content: question },
     ];
 
@@ -208,10 +218,15 @@ Rules:
         if (c.function.name === 'web_search') {
           const q = String(args.query || `${machine} ${question}`);
           trace.push(`tavily › ${q}`);
-          const found = await tavily(q, 4);
-          found.results.forEach((r: TavilyResult) => { if (!sources.some((s) => s.url === r.url)) sources.push({ title: r.title, url: r.url }); });
-          result = JSON.stringify(found.results.map((r: TavilyResult) => ({ title: r.title, url: r.url, content: r.content.slice(0, 700) })));
-          if (!found.results.length) result = 'No results.';
+          try {
+            const found = await tavily(q, who, 4);
+            found.results.forEach((r: TavilyResult) => { if (!sources.some((s) => s.url === r.url)) sources.push({ title: r.title, url: r.url }); });
+            result = JSON.stringify(found.results.map((r: TavilyResult) => ({ title: r.title, url: r.url, content: r.content.slice(0, 700) })));
+            if (!found.results.length) result = 'No results.';
+          } catch (err) {
+            trace.push('tavily › failed');
+            result = `The search did not run: ${err instanceof HttpError ? err.message : 'error'} Tell the viewer you could not look this up.`;
+          }
         } else if (c.function.name === 'find_signals') {
           const id = (args.layer === 'events' || args.layer === 'india' ? args.layer : 'quakes') as LayerId;
           try {
@@ -289,6 +304,6 @@ Rules:
 
     res.status(200).json({ answer: answer || 'I could not finish that one. Try asking it a different way.', actions, sources: sources.slice(0, 5), trace, model: [...models].join(' + ') || MODELS.agent });
   } catch (err) {
-    send(res, err);
+    await send(res, err);
   }
 }

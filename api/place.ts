@@ -1,5 +1,6 @@
 import { send, HttpError } from './_nebius.js';
 import { geocode, buildings, facts } from './_places.js';
+import { person, use } from './_limits.js';
 
 /**
  * PLACES: name a real place, get its buildings as a hologram plus a few cited facts.
@@ -19,10 +20,12 @@ export default async function handler(req: { method: string; body: { query?: str
     const features = await buildings(g.lat, g.lon, radius);
     if (!features.length) throw new HttpError(404, `OpenStreetMap has no buildings mapped around ${g.name}`);
     const named = [...new Set(features.filter((f) => f.n).map((f) => f.n))].slice(0, 12);
-    const f = await facts(g.name, named).catch(() => ({ facts: [], model: undefined }));
+    // The buildings need no AI, so the place still loads when today's limit is used up.
+    const who = person(req);
+    const f = await use('ai', who).then(() => facts(g.name, named, who)).catch(() => ({ facts: [], model: undefined }));
     res.setHeader?.('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({ query, name: g.name, lat: g.lat, lon: g.lon, radius, features, facts: f.facts, model: f.model, attribution: 'Map data © OpenStreetMap contributors, ODbL' });
   } catch (err) {
-    send(res, err);
+    await send(res, err);
   }
 }

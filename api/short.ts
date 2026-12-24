@@ -2,6 +2,7 @@ import { chat, tavily, extractJson, send, MODELS, PROVIDER, HttpError, indicMode
 import { geocode } from './_places.js';
 import { isSachetUrl, parseCap, alertRecord } from './_sachet.js';
 import { LANGS as LANG_LIST, LANG_BY_CODE, langOf as pickLang } from './_langs.js';
+import { person, use } from './_limits.js';
 
 /**
  * SHORT: turn a live event or a place into a 60-second explainer package.
@@ -107,9 +108,9 @@ async function indiaRecord(sig: SignalIn): Promise<Source> {
   return { title: `NDMA SACHET alert: ${clip(sig.title, 100)}`, url: sig.url || 'https://sachet.ndma.gov.in/', kind: 'record', publisher: `NDMA SACHET${sig.sender ? ` · ${clip(sig.sender, 40)}` : ''}`, published: sig.time, retrieved, text: lines.join('\n') };
 }
 
-async function web(queries: string[]): Promise<Source[]> {
+async function web(queries: string[], who: string): Promise<Source[]> {
   const out: Source[] = [];
-  const found = await Promise.all(queries.map((q) => tavily(q, 4).catch(() => ({ results: [] as TavilyResult[] }))));
+  const found = await Promise.all(queries.map((q) => tavily(q, who, 4).catch(() => ({ results: [] as TavilyResult[] }))));
   const retrieved = new Date().toISOString();
   for (const f of found) for (const r of f.results) {
     if (out.length >= 7 || out.some((s) => s.url === r.url) || !r.content) continue;
@@ -126,6 +127,21 @@ async function locate(q: string) {
   geo.set(k, g);
   return g;
 }
+
+/** The signal comes from the browser: known fields only, as short text or numbers. */
+function cleanSignal(x: SignalIn | undefined): SignalIn | undefined {
+  if (!x || !Number.isFinite(x.lat) || !Number.isFinite(x.lon) || !x.title) return undefined;
+  const text = (v: unknown, n: number) => (v === undefined || v === null ? undefined : clip(v, n));
+  const num = (v: unknown) => (Number.isFinite(v) ? (v as number) : undefined);
+  return {
+    id: text(x.id, 80), layer: text(x.layer, 20), kind: text(x.kind, 40), title: clip(x.title, 300), lat: x.lat, lon: x.lon, time: text(x.time, 40),
+    mag: num(x.mag), magUnit: text(x.magUnit, 20), depthKm: num(x.depthKm), alert: text(x.alert, 20), tsunami: x.tsunami === true, url: text(x.url, 600),
+    severity: text(x.severity, 40), sender: text(x.sender, 80), area: text(x.area, 600),
+    districts: Array.isArray(x.districts) ? x.districts.slice(0, 40).map((d) => clip(d, 60)) : undefined,
+    texts: Array.isArray(x.texts) ? x.texts.slice(0, 4).map((t) => ({ lang: clip(t?.lang, 10), language: clip(t?.language, 30), headline: clip(t?.headline, 400) })) : undefined,
+  };
+}
+const point = (x: unknown): x is { lat: number; lon: number } => Number.isFinite((x as { lat?: number })?.lat) && Number.isFinite((x as { lon?: number })?.lon);
 
 /** Sources come back from the browser between stages: re-validate them rather than trust them. */
 function cleanSources(list: unknown): Source[] {
@@ -145,7 +161,7 @@ export default async function handler(req: { method: string; body: Body }, res: 
     const t0 = Date.now();
 
     if (b.step === 'research') {
-      const sig = b.signal && Number.isFinite(b.signal.lat) && Number.isFinite(b.signal.lon) ? b.signal : undefined;
+      const sig = cleanSignal(b.signal);
       const topic = clip(sig?.title || b.topic, 160);
       if (!topic) throw new HttpError(400, 'topic or signal is required');
       let subject: { lat: number; lon: number };
@@ -160,7 +176,7 @@ export default async function handler(req: { method: string; body: Body }, res: 
         ? [`${region} earthquake ${sig.time?.slice(0, 10) ?? ''}`, `${region} tectonic setting earthquakes history`]
         : sig ? [`${topic} ${sig.time?.slice(0, 7) ?? ''}`, `${region} ${sig.kind ?? 'event'} causes`]
         : [`${topic} history`, `${topic} facts`];
-      const [record, found] = await Promise.all([sig ? recordFor(sig) : Promise.resolve(null), web(queries)]);
+      const [record, found] = await Promise.all([sig ? recordFor(sig) : Promise.resolve(null), web(queries, person(req))]);
       const sources = [...(record ? [record] : []), ...found];
       if (!sources.length) throw new HttpError(502, 'No sources could be retrieved for this topic, so Nayan will not write about it.');
       res.status(200).json({ topic, subject, sources, live: !!sig, ms: Date.now() - t0 });
@@ -170,7 +186,8 @@ export default async function handler(req: { method: string; body: Body }, res: 
     if (b.step === 'write') {
       const topic = clip(b.topic, 160);
       const sources = cleanSources(b.sources);
-      if (!topic || !sources.length || !b.subject) throw new HttpError(400, 'topic, subject and sources are required');
+      if (!topic || !sources.length || !point(b.subject)) throw new HttpError(400, 'topic, subject and sources are required');
+      await use('ai', person(req));
       const lang = langOf(b.lang);
       const alert = sources[0]?.publisher.startsWith('NDMA SACHET');
       const list = sources.map((s, i) => `[${i}] ${s.kind === 'record' ? 'OFFICIAL RECORD' : 'WEB'} ${s.title} (${s.publisher}${s.published ? `, ${s.published.slice(0, 10)}` : ''})\n${s.text}`).join('\n\n');
@@ -226,6 +243,7 @@ Rules:
       let got: Check[] = [];
       let model: string | null = null;
       if (askable.length) {
+        await use('ai', person(req));
         const items = askable.map((c) => `CLAIM ${c.i}: ${c.claim}${lang === 'en' ? '' : `\nSPOKEN LINE (${LANGS[lang]}): ${c.say}`}\nSOURCE [${c.src}] ${sources[c.src].title}\n${sources[c.src].text}`).join('\n\n---\n\n');
         const lineRule = lang === 'en' ? '' : `\nAlso set "line_ok": true only if the ${LANGS[lang]} spoken line says the same thing as the claim and adds no fact, number, place or time the claim does not have; otherwise false.`;
         const r = await chat({
@@ -270,7 +288,7 @@ Rules:
     if (b.step === 'stage') {
       const subject = b.subject;
       const beats = Array.isArray(b.beats) ? b.beats.slice(0, 7) : [];
-      if (!subject || !beats.length) throw new HttpError(400, 'subject and beats are required');
+      if (!point(subject) || !beats.length) throw new HttpError(400, 'subject and beats are required');
       const out = [];
       for (let k = 0; k < beats.length; k++) {
         const x = beats[k];
@@ -299,6 +317,6 @@ Rules:
 
     throw new HttpError(400, 'step must be research, write, check or stage');
   } catch (err) {
-    send(res, err);
+    await send(res, err);
   }
 }

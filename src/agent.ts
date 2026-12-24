@@ -41,6 +41,8 @@ export async function ask(question: string, ctx: AgentContext) {
     });
     const j = (await r.json()) as AskReply;
     thinking.remove();
+    // Over today's limit: the server's text is written for the viewer, so show it as it is.
+    if (r.status === 429 && j.error) { ui.log(j.error, 'hot'); setAgent('off'); return; }
     if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
     for (const t of j.trace) ui.log(t.replace(/^(nemotron|agent) › /, ''), t.startsWith('agent') ? 'tool' : 'sys');
     for (const a of j.actions) {

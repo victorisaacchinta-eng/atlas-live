@@ -10,5 +10,5 @@ export default async function handler(req: { method: string; body: { query?: str
     const g = await geocode(q);
     res.setHeader?.('Cache-Control', 's-maxage=604800');
     res.status(200).json(g);
-  } catch (err) { send(res, err); }
+  } catch (err) { await send(res, err); }
 }

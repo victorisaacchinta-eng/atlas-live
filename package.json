@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test:limits": "node tools/limits-test.mjs",
     "test:crew-message": "node tools/crew-message-test.mjs",
     "test:alert-changes": "node tools/alert-change-test.mjs"
   },
@@ -49,6 +50,7 @@
     "3d-tiles-renderer": "^0.5.3",
     "egm96-universal": "^1.1.1",
     "jszip": "^3.10.2",
+    "postgres": "^4.3.0",
     "suncalc": "^1.9.0",
     "three": "^0.185.1"
   }

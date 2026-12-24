@@ -54,6 +54,13 @@ The 3D globe behind the desk is an overview of the alerts in force. Everything w
 - Follow-up notices are picked up from SACHET's RSS/CAP entries during a feed refresh and saved in this browser. Nayan cannot guarantee it will see a change that disappears from the feed before the next successful refresh; it does not send push notifications. Hindi and Telugu follow-up wording still needs native-speaker review.
 - Check a forward only knows alerts in force on SACHET; it cannot see district WhatsApp groups, local announcements or expired alerts.
 
+## Safety
+
+- Check a forward, the voice note, questions and web search have a limit per person and a total per day, counted in a database. When a limit is reached Nayan says so. Alerts, guidance and crew messages use no AI and keep working.
+- Network addresses are kept only as a keyed hash and deleted after a week. The server does not store or log forwards and screenshots.
+- When something fails, the visitor sees a short text and the provider's details stay in the server log.
+- Build, types and tests run on every push.
+
 ## Run it
 
 ```bash
