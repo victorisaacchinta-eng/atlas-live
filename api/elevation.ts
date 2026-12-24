@@ -25,6 +25,6 @@ export default async function handler(req: { method: string; query?: Record<stri
     res.setHeader?.('Cache-Control', 's-maxage=2592000, stale-while-revalidate=2592000');
     res.status(200).json({ lat, lon, ellipsoid: (orthometric ?? 0) + geoid, orthometric, geoid, source: orthometric === null ? 'geoid only' : 'Open-Meteo DEM + EGM96' });
   } catch (err) {
-    send(res, err);
+    await send(res, err);
   }
 }

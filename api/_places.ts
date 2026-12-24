@@ -36,12 +36,12 @@ export async function buildings(lat: number, lon: number, radius: number): Promi
       lastErr = `${url} ${e instanceof Error ? e.message : e}`;
     }
   }
-  throw new HttpError(504, `Map data is slow right now (${lastErr}). Try again in a minute.`);
+  throw new HttpError(504, 'Map data is slow right now. Try again in a minute.', lastErr);
 }
 
-export async function facts(place: string, names: string[]) {
+export async function facts(place: string, names: string[], who: string) {
   if (!hasModel()) return { facts: [], model: undefined as string | undefined };
-  const found = await tavily(`${place} history architecture ${names.slice(0, 4).join(' ')}`, 6).catch(() => ({ results: [] as TavilyResult[] }));
+  const found = await tavily(`${place} history architecture ${names.slice(0, 4).join(' ')}`, who, 6).catch(() => ({ results: [] as TavilyResult[] }));
   if (!found.results.length) return { facts: [], model: MODELS.fast };
   const sources = found.results.map((r, i) => `[${i}] ${r.title} (${r.url})\n${r.content.slice(0, 600)}`).join('\n\n');
   const reply = await chat({

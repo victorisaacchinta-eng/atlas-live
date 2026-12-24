@@ -1,5 +1,6 @@
 import { chat, extractJson, send, MODELS, HttpError } from './_nebius.js';
 import { isSachetUrl, parseCap, alertRecord, kindOf, type IndiaAlert } from './_sachet.js';
+import { person, use } from './_limits.js';
 
 /**
  * POST /api/verify { text?, image?, alerts, feed } -> { verdict, reason, claims, match, extracted, sources }
@@ -61,7 +62,7 @@ export default async function handler(req: { method: string; body: { text?: stri
     const text = String(req.body?.text || '').trim().slice(0, 4000);
     const image = req.body?.image;
     if (!text && !image) throw new HttpError(400, 'Paste the message or attach a screenshot.');
-    if (image && (!image.startsWith('data:image/') || image.length > 3_500_000)) throw new HttpError(400, 'The screenshot must be an image under 2.5 MB.');
+    if (image && (typeof image !== 'string' || !image.startsWith('data:image/') || image.length > 3_500_000)) throw new HttpError(400, 'The screenshot must be an image under 2.5 MB.');
     const alerts = (Array.isArray(req.body?.alerts) ? req.body!.alerts! : []).filter((a) => a && isSachetUrl(String(a.url))).slice(0, 80);
     const feed = req.body?.feed ?? {};
     const sources = [{ name: 'NDMA SACHET, all-India CAP feed (alerts in force)', url: 'https://sachet.ndma.gov.in/', checkedAt: String(feed.fetchedAt || ''), alerts: alerts.length, stale: !!feed.stale }];
@@ -70,6 +71,8 @@ export default async function handler(req: { method: string; body: { text?: stri
       res.status(200).json({ ...base, verdict: 'unable', reason: 'feed', claims: [] });
       return;
     }
+
+    await use('ai', person(req));
 
     // 1. Read the forward.
     const r1 = await chat({
@@ -134,5 +137,5 @@ export default async function handler(req: { method: string; body: { text?: stri
       match: { id: best.id, url: best.url, title: best.title, sender: rec?.sender ?? best.sender, event: rec?.event ?? best.event, severity: rec?.severity ?? best.severity, expires: rec?.expires ?? best.expires, sent: rec?.sent, reread },
       model: [r1.servedBy, r2.servedBy].filter(Boolean).join(', '),
     });
-  } catch (err) { send(res, err); }
+  } catch (err) { await send(res, err); }
 }

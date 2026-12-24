@@ -1,3 +1,8 @@
+import { HttpError, notice, providerDetail } from './_errors.js';
+import { use } from './_limits.js';
+
+export { HttpError, send } from './_errors.js';
+
 // Server-side helpers. Keys live in Vercel env vars and never reach the browser.
 //
 // Any OpenAI-compatible provider works. The first one with a key set wins:
@@ -117,7 +122,7 @@ export async function chat(body: Record<string, unknown>) {
   const perModel = Number(body.timeout_ms) || 0;
   const preferred = Array.isArray(body.fallbacks) ? (body.fallbacks as string[]) : [];
   delete body.op; delete body.timeout_ms; delete body.fallbacks;
-  if (!PROVIDER) throw new HttpError(503, 'No model key is set on the server (NEBIUS_API_KEY, NVIDIA_API_KEY, GEMINI_API_KEY or GROQ_API_KEY)');
+  if (!PROVIDER) throw new HttpError(503, 'No model key is set on the server');
   await ensureModels();
   // Callers pass the id they read earlier; map a retired id to its live replacement.
   for (const role of ['vision', 'agent', 'fast'] as const) if (body.model === configured[role]) body.model = MODELS[role];
@@ -129,7 +134,7 @@ export async function chat(body: Record<string, unknown>) {
   // then any other provider that has a key. Each model has its own quota on free tiers.
   const plan: { p: Provider; model: string }[] = [...new Set([String(body.model), ...preferred, ...ALTS[role]])].slice(0, 6).map((model) => ({ p: PROVIDER!, model }));
   for (const other of PROVIDERS) if (other.key && other !== PROVIDER) plan.push({ p: other, model: other[role] });
-  let last = '';
+  let last = '', lastStatus = 0;
   // Models that just said "quota used up" are skipped for a while (per warm instance).
   const live = plan.filter((x) => (EXHAUSTED.get(`${x.p.id}:${x.model}`) ?? 0) < Date.now());
   if (live.length) plan.splice(0, plan.length, ...live);
@@ -153,6 +158,7 @@ export async function chat(body: Record<string, unknown>) {
         signal: AbortSignal.timeout(limit),
       });
     } catch (err) {
+      lastStatus = 504;
       last = `${p.label} ${model}: no reply in ${limit / 1000} s (${err instanceof Error ? err.name : 'error'})`;
       trace(op, p, model, 'timeout', Date.now() - t0);
       // A model that stalls once is probably overloaded: skip it for a few minutes on this instance.
@@ -161,46 +167,40 @@ export async function chat(body: Record<string, unknown>) {
     }
     trace(op, p, model, r.status, Date.now() - t0);
     if (r.ok) { const j = await r.json(); j.servedBy = `${p.label} · ${model}`; j.servedMs = Date.now() - t0; j.servedProvider = p.id; return j; }
-    last = `${p.label} ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 300)}`;
+    lastStatus = r.status;
+    last = providerDetail(`${p.label} ${model}`, r.status, await r.text());
     if (r.status === 429) EXHAUSTED.set(`${p.id}:${model}`, Date.now() + 15 * 60 * 1000);
     if (r.status === 503) EXHAUSTED.set(`${p.id}:${model}`, Date.now() + 3 * 60 * 1000);
-    if (![404, 429, 500, 503].includes(r.status)) throw new HttpError(r.status, last);
+    if (![404, 429, 500, 503].includes(r.status)) break;
     if (r.status !== 429 && i === 0) await new Promise((res) => setTimeout(res, 600));
   }
-  throw new HttpError(503, /\b429\b/.test(last) ? `The model quota is used up for today (${last.slice(0, 120)})` : last);
+  // A refused input (400) says something about one request. Anything else means no model can answer.
+  if (lastStatus !== 400) await notice(`no model answered, last status ${lastStatus}`);
+  throw new HttpError(503, lastStatus === 429 ? 'The AI models are out of quota for now. Try again later.' : 'The AI models did not answer. Try again in a minute.', last);
 }
 
-export async function tavily(query: string, maxResults = 4) {
+export async function tavily(query: string, who: string, maxResults = 4) {
   const key = process.env.TAVILY_API_KEY;
   if (!key) return { results: [] as TavilyResult[], answer: null as string | null };
+  await use('search', who);
   const r = await fetch('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ query, max_results: maxResults, search_depth: 'basic', include_answer: false }),
     signal: AbortSignal.timeout(12_000),
   });
-  if (!r.ok) throw new HttpError(r.status, `Tavily ${r.status}`);
+  if (!r.ok) throw new HttpError(502, 'The web search did not answer.', `Tavily ${r.status}`);
   const j = await r.json();
   return { results: (j.results || []) as TavilyResult[], answer: (j.answer as string) || null };
 }
 
 export interface TavilyResult { title: string; url: string; content: string; score?: number }
 
-export class HttpError extends Error {
-  status: number;
-  constructor(status: number, msg: string) { super(msg); this.status = status; }
-}
-
 /** Pull the first JSON object out of a model reply, tolerating code fences and thinking text. */
 export function extractJson<T>(text: string): T {
   const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```(json)?/g, '');
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end < start) throw new HttpError(502, 'Model did not return JSON');
-  return JSON.parse(cleaned.slice(start, end + 1)) as T;
-}
-
-export function send(res: { status: (n: number) => { json: (b: unknown) => void } }, err: unknown) {
-  const status = err instanceof HttpError ? err.status : 500;
-  res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+  try { return JSON.parse(cleaned.slice(start, end + 1)) as T; }
+  catch { throw new HttpError(502, 'The model sent an answer that could not be read. Try again.', start < 0 ? 'no JSON in the reply' : 'broken JSON in the reply'); }
 }

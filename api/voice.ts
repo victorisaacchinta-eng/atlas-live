@@ -1,5 +1,6 @@
-import { HttpError, send } from './_nebius.js';
+import { HttpError, providerDetail, send } from './_errors.js';
 import { LANG_BY_CODE } from './_langs.js';
+import { person, use } from './_limits.js';
 
 /**
  * POST /api/voice { text, lang } -> audio/wav
@@ -45,6 +46,7 @@ export default async function handler(req: { method: string; body: { text?: stri
     if (!L.voice) throw new HttpError(422, `No AI voice for ${L.name} yet. The script and captions are ready; record the voice yourself.`);
     const text = String(req.body?.text || '').replace(/\s+/g, ' ').trim().slice(0, 3200);
     if (!text) throw new HttpError(400, 'text is required');
+    await use('voice', person(req));
     const model = await pickModel(key);
     if (!model) throw new HttpError(503, 'No Gemini TTS model is available to this key.');
     const r = await fetch(`${BASE}/models/${model}:generateContent`, {
@@ -57,7 +59,11 @@ export default async function handler(req: { method: string; body: { text?: stri
       signal: AbortSignal.timeout(90_000),
     });
     console.log(JSON.stringify({ evt: 'model_call', op: 'voice', provider: 'gemini', model, status: r.status, lang: L.code }));
-    if (!r.ok) throw new HttpError(r.status === 429 ? 429 : 502, `Gemini TTS answered ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 200)}`);
+    if (!r.ok) {
+      const detail = providerDetail(`Gemini ${model}`, r.status, await r.text());
+      if (r.status === 429) throw new HttpError(429, 'The voice is out of quota for now. Read the message aloud, or try later.', detail);
+      throw new HttpError(502, 'The voice could not be made. Try again in a minute.', detail);
+    }
     const j = (await r.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
     const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
     if (!part?.data) throw new HttpError(502, 'Gemini TTS returned no audio.');
@@ -67,5 +73,5 @@ export default async function handler(req: { method: string; body: { text?: stri
     res.setHeader('X-Voice-Model', model);
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(body);
-  } catch (err) { send(res as never, err); }
+  } catch (err) { await send(res as never, err); }
 }

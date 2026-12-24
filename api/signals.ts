@@ -19,5 +19,5 @@ export default async function handler(req: { method: string; query: Record<strin
     // serving the last copy while it refreshes in the background. The card shows each alert's own times.
     res.setHeader?.('Cache-Control', id === 'india' ? 's-maxage=240, stale-while-revalidate=1800' : 's-maxage=120, stale-while-revalidate=600');
     res.status(200).json(data);
-  } catch (err) { send(res, err); }
+  } catch (err) { await send(res, err); }
 }
