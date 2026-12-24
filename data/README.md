@@ -17,6 +17,9 @@ What the 100 records show (counted by script, 24 Nov 2026):
 
 `public/practice.json` is built from eight of these records for practice mode. They have expired.
 
+`cap/sachet_list_2026-12-24.html` is the list as SACHET served it on 24 Dec 2026: a web page at the RSS address,
+with the same titles, links and times. `npm run test:sachet` reads it.
+
 ## `ndma/`
 NDMA's Do's & Don'ts as published on SACHET (`https://sachet.ndma.gov.in/locales/<lang>/<Hazard>Dosdont.json`),
 for ten hazards in English, Hindi and Telugu, retrieved 24 Nov 2026 (site version V 3.2.1, last updated 15 Oct 2026).
