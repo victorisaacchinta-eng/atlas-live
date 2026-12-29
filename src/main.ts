@@ -1182,11 +1182,13 @@ function leaveGlobe() {
   stage.controls.autoRotate = !reducedMotion;
 }
 
+/** The list may lack entries, so an empty one doesn't mean that there is nothing. */
+const unsure = (id: LayerId) => { const d = signals.state(id).data; return !!(d?.partial || d?.stale); };
 function updateGlobeKind() {
   if (currentLandmark || !earthActive) return;
   const n = (id: LayerId) => (signals.state(id).on ? signals.state(id).data?.signals.length : undefined);
   const q = n('quakes'), e = n('events'), a = n('india');
-  const bits = [a !== undefined ? `${a} India alerts` : '', q !== undefined ? `${q} earthquakes` : '', e !== undefined ? `${e} natural events` : ''].filter(Boolean);
+  const bits = [a || (a === 0 && !unsure('india')) ? `${a} India alerts` : '', q !== undefined ? `${q} earthquakes` : '', e !== undefined ? `${e} natural events` : ''].filter(Boolean);
   $('model-kind').textContent = bits.length ? `Live: ${bits.join(' · ')}` : 'Live signals off';
 }
 
@@ -1220,7 +1222,7 @@ function renderLayers() {
     else if (st.data) {
       const age = Date.now() - Date.parse(st.data.updated);
       const stale = id === 'quakes' ? age > 3 * 3600e3 : id === 'india' ? age > 6 * 3600e3 : age > 3 * 86400e3;
-      m.textContent = `${st.data.signals.length} · ${LAYER_META[id].blurb} · ${st.data.source.replace(' Earthquake Hazards Program', '').replace(/ \(.*\)$/, '')} · updated ${ago(st.data.updated)}${stale ? ' (stale)' : ''}`;
+      m.textContent = `${!st.data.signals.length && unsure(id) ? 'could not check' : st.data.signals.length} · ${LAYER_META[id].blurb} · ${st.data.source.replace(' Earthquake Hazards Program', '').replace(/ \(.*\)$/, '')} · updated ${ago(st.data.updated)}${stale ? ' (stale)' : ''}`;
       b.title = `${st.data.name}. Source: ${st.data.source} (${st.data.license}). Feed updated ${new Date(st.data.updated).toUTCString()}, fetched ${ago(st.data.fetchedAt)}.`;
     } else m.textContent = LAYER_META[id].blurb;
   }

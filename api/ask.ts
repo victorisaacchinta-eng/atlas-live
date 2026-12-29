@@ -234,7 +234,7 @@ Rules:
             top.slice(0, 3).forEach((x) => addSource(`${data.source}: ${x.title}`, x.url));
             trace.push(`${id === 'quakes' ? 'usgs' : id === 'india' ? 'ndma sachet' : 'nasa eonet'} › ${list.length} ${id}${center ? ` within ${Number(args.radius_km) || 800} km of ${center.name}` : ''}`);
             lastSignals = top;
-            result = JSON.stringify({ source: data.source, feed_updated_utc: data.updated.slice(0, 16), total_matching: list.length, prescribed_burns_excluded: planned || undefined, items: top.map((x) => brief(x, center)) });
+            result = JSON.stringify({ source: data.source, feed_updated_utc: data.updated.slice(0, 16), total_matching: list.length, prescribed_burns_excluded: planned || undefined, note: data.partial || (id === 'india' && data.stale) ? 'SACHET could not be read in full. Never say that no alert is in force. Say that it could not be checked and name sachet.ndma.gov.in.' : undefined, items: top.map((x) => brief(x, center)) });
           } catch (err) {
             trace.push(`${id} › failed`);
             result = `The ${id} feed failed: ${err instanceof Error ? err.message : 'error'}. Tell the viewer the data is unavailable right now.`;

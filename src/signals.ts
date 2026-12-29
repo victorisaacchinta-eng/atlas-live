@@ -30,7 +30,7 @@ export interface AlertChange { id: string; msgType: 'Update' | 'Cancel'; referen
 export interface LayerData {
   layer: LayerId; name: string; source: string; sourceUrl: string; license: string;
   updated: string; fetchedAt: string; signals: Signal[]; changes?: AlertChange[];
-  stale?: boolean; error?: string; listed?: number;
+  stale?: boolean; error?: string; listed?: number; partial?: boolean;
 }
 
 export type LayerStatus = 'off' | 'loading' | 'ok' | 'failed';

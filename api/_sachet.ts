@@ -216,7 +216,7 @@ export function parseChange(xml: string, url: string, feedTitle = ''): AlertChan
 // SACHET's integration guide asks every consumer to cache each CAP document with its ETag and send
 // If-None-Match, using the cached copy on 304. A warm serverless instance keeps these between calls.
 // A document whose alert has expired is never fetched again: CAP messages do not change once expired.
-interface Cached { etag?: string; xml: string; alert: IndiaAlert | null; change?: AlertChange | null; expires?: number; at: number }
+interface Cached { etag?: string; xml: string; alert: IndiaAlert | null; change?: AlertChange | null; expires?: number; at: number; unplaced?: boolean }
 const capCache = new Map<string, Cached>();
 let rssCache: { etag?: string; modified?: string; text: string } | null = null;
 
@@ -230,15 +230,30 @@ async function getCond(url: string, ms: number, etag?: string, modified?: string
   return { status: 200 as const, text: await r.text(), etag: r.headers.get('etag') || undefined, modified: r.headers.get('last-modified') || undefined };
 }
 
+/**
+ * The alerts SACHET lists. The address is documented as RSS; on 24 Dec 2026 it answered with a web page that
+ * holds the same titles, links and times, so both are read. Any other answer is an error, never "no alerts".
+ */
+export function readList(text: string) {
+  const rss = text.split(/<item>/).slice(1).map((x) => ({ title: tag(x, 'title'), link: tag(x, 'link'), pub: tag(x, 'pubDate') }));
+  const page = text.split(/<dd>/).slice(1).map((x) => ({
+    title: decode(/<a [^>]*>([\s\S]*?)<\/a>/.exec(x)?.[1] ?? '').trim(), link: decode(/<a href="([^"]*)"/.exec(x)?.[1] ?? ''),
+    pub: (/<span class="comments">([^<]*)</.exec(x)?.[1] ?? '').trim(),
+  }));
+  const items = (rss.length ? rss : page).filter((x) => isSachetUrl(x.link));
+  const links = new Set(text.match(/FetchXMLFile\?identifier=[\w-]+/g)).size;
+  if (!items.length || items.length < links) throw new HttpError(502, 'SACHET answered in a form Nayan does not know');
+  return items;
+}
+
 /** Pull the RSS index and CAP documents. Non-current alerts are excluded from `alerts`; Update/Cancel notices remain in `changes`. */
-export async function fetchSachet(max = 150): Promise<{ updated: string; alerts: IndiaAlert[]; changes: AlertChange[]; failed: number; listed: number; conditional: number }> {
+export async function fetchSachet(max = 150): Promise<{ updated: string; alerts: IndiaAlert[]; changes: AlertChange[]; failed: number; listed: number; conditional: number; partial: boolean }> {
   const got = await getCond(SACHET_RSS, 12000, rssCache?.etag, rssCache?.modified);
   if (got.status === 200) rssCache = { etag: got.etag, modified: got.modified, text: got.text! };
-  const rss = rssCache?.text ?? '';
-  const items = rss.split(/<item>/).slice(1).map((it) => ({
-    title: tag(it, 'title'), link: tag(it, 'link'), pub: tag(it, 'pubDate'), author: tag(it, 'author'),
-  })).filter((x) => isSachetUrl(x.link)).slice(0, max);
-  let failed = 0, conditional = 0;
+  const list = readList(rssCache?.text ?? '');
+  const items = list.slice(0, max);
+  // Listed alerts that are not shown because they could not be read, or their place is not known.
+  let failed = 0, conditional = 0, missing = list.length - items.length;
   const out: IndiaAlert[] = [], changes: AlertChange[] = [];
   const queue = [...items];
   const now = Date.now();
@@ -250,8 +265,9 @@ export async function fetchSachet(max = 150): Promise<{ updated: string; alerts:
       if (hit?.expires && hit.expires <= now) { if (hit.change) changes.push(hit.change); continue; }
       try {
         const r = await getCond(it.link, 6000, hit?.etag);
-        if (r.status === 304 && hit) { conditional++; if (hit.alert) out.push(hit.alert); if (hit.change) changes.push(hit.change); continue; }
+        if (r.status === 304 && hit) { conditional++; if (hit.unplaced) missing++; if (hit.alert) out.push(hit.alert); if (hit.change) changes.push(hit.change); continue; }
         const xml = r.text ?? hit?.xml ?? '';
+        if (!tag(xml, 'identifier')) throw new Error('not a CAP document');
         const change = parseChange(xml, it.link, it.title);
         if (change) changes.push(change);
         // Expired documents are never placed on the map: placing can mean a rate-limited geocoder call.
@@ -260,10 +276,13 @@ export async function fetchSachet(max = 150): Promise<{ updated: string; alerts:
         // A cancellation is a notice about earlier IDs, not a hazard to map or explain.
         if (change?.msgType === 'Cancel') { capCache.set(it.link, { etag: r.etag, xml, alert: null, change, at: now }); continue; }
         const a = await parseCap(xml, it.link, it.title);
-        capCache.set(it.link, { etag: r.etag, xml, alert: a, change, expires: a?.expires ? Date.parse(a.expires) : undefined, at: now });
+        const unplaced = !a && tag(xml, 'status') === 'Actual' && tag(xml, 'scope') === 'Public';
+        capCache.set(it.link, { etag: r.etag, xml, alert: a, change, expires: a?.expires ? Date.parse(a.expires) : exp || undefined, at: now, unplaced });
         if (a) out.push(a);
+        if (unplaced) missing++;
       } catch {
         failed++;
+        if (!hit || hit.unplaced) missing++;
         if (hit?.alert) out.push(hit.alert); // the last good copy of this document
         if (hit?.change) changes.push(hit.change);
       }
@@ -280,9 +299,13 @@ export async function fetchSachet(max = 150): Promise<{ updated: string; alerts:
     const k = `${a.sender}|${a.event}|${a.districts.map((d) => d.code).sort().join(',') || a.areaDesc}`;
     if (!seen.has(k)) seen.set(k, a);
   }
+  if (missing > items.length / 2) throw new HttpError(502, `SACHET lists ${list.length} alerts and ${missing} of them could not be read`);
   const newest = items.map((x) => Date.parse(x.pub)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  // SACHET issues alerts every day: in two lists of 100, from Nov and Dec 2026, the longest gap was under 22 hours.
+  // So a list with nothing from the last 24 hours is probably an old copy, and newer alerts may be missing from it.
+  const partial = missing > 0 || !newest || now - newest > 24 * 3600e3;
   const uniqueChanges = [...new Map(changes.filter((c) => c.id).map((c) => [c.id, c])).values()].sort((a, b) => Date.parse(b.sent) - Date.parse(a.sent));
-  return { updated: new Date(newest || now).toISOString(), alerts: [...seen.values()], changes: uniqueChanges, failed, listed: items.length, conditional };
+  return { updated: new Date(newest || now).toISOString(), alerts: [...seen.values()], changes: uniqueChanges, failed, listed: items.length, conditional, partial };
 }
 
 /** The alert as a plain-text official record for the writer and the checker. */

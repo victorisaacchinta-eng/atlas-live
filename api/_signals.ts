@@ -55,6 +55,7 @@ export interface LayerData {
   stale?: boolean;       // the source failed just now; this is the last good copy
   error?: string;        // why the source failed, when stale
   listed?: number;       // India: items in SACHET's RSS index that were checked
+  partial?: boolean;     // India: alerts may be missing from this list, so it can't show that none is in force
 }
 
 const META: Record<LayerId, Omit<LayerData, 'updated' | 'fetchedAt' | 'signals' | 'layer'> & { ttl: number }> = {
@@ -109,9 +110,9 @@ export function toSignal(a: IndiaAlert): Signal {
   };
 }
 
-async function fetchIndia(): Promise<Pick<LayerData, 'updated' | 'signals' | 'changes' | 'listed'>> {
-  const { updated, alerts, changes, listed } = await fetchSachet();
-  return { updated, listed, signals: alerts.map(toSignal), changes };
+async function fetchIndia(): Promise<Pick<LayerData, 'updated' | 'signals' | 'changes' | 'listed' | 'partial'>> {
+  const { updated, alerts, changes, listed, partial } = await fetchSachet();
+  return { updated, listed, partial, signals: alerts.map(toSignal), changes };
 }
 
 const KIND: Record<string, string> = { wildfires: 'wildfire', severeStorms: 'storm', seaLakeIce: 'ice', volcanoes: 'volcano', floods: 'flood', drought: 'drought', dustHaze: 'dust', landslides: 'landslide', snow: 'snow', tempExtremes: 'heat', waterColor: 'water', manmade: 'manmade', earthquakes: 'earthquake' };

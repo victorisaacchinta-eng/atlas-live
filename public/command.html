@@ -501,7 +501,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       S.alerts = (j.signals || []).filter((a) => Number.isFinite(a.lat) && Number.isFinite(a.lon));
-      S.sachetAt = new Date(j.fetchedAt || j.updated || Date.now()); S.sachetOk = true;
+      S.sachetAt = new Date(j.fetchedAt || j.updated || Date.now()); S.sachetOk = true; S.sachetSure = !j.stale && !j.partial;
       layAlerts.clearLayers();
       for (const a of S.alerts) {
         const m = L.circleMarker([a.lat, a.lon], { radius: 9, color: '#0a0c0f', weight: 2, fillColor: SEV[a.severity] || '#f39c1f', fillOpacity: 0.95 });
@@ -511,7 +511,8 @@
           '<br>Source: NDMA SACHET</div></div>');
         m.addTo(layAlerts);
       }
-      chip($('#chipSachet'), 'SACHET read ' + ist(S.sachetAt).slice(0, 5) + ' · ' + S.alerts.length + ' in force', 'ok');
+      if (!S.alerts.length && !S.sachetSure) throw new Error('no complete list');
+      chip($('#chipSachet'), 'SACHET read ' + ist(S.sachetAt).slice(0, 5) + ' · ' + S.alerts.length + ' in force', S.sachetSure ? 'ok' : 'warn');
     } catch (e) {
       S.sachetOk = false;
       chip($('#chipSachet'), 'SACHET feed unavailable (not "no alerts")', 'bad');
@@ -521,12 +522,16 @@
   function renderOfficial() {
     const el = $('#official');
     if (S.sachetOk === null) { el.className = 'official'; el.textContent = 'Official alerts near this node: waiting for SACHET.'; return; }
-    if (S.sachetOk === false) { el.className = 'official'; el.textContent = 'SACHET could not be read, so we cannot say whether an official alert covers this node.'; return; }
+    const unknown = 'SACHET could not be read, so we cannot say whether an official alert covers this node. Check <a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener">sachet.ndma.gov.in</a>.';
+    if (S.sachetOk === false) { el.className = 'official'; el.innerHTML = unknown; return; }
     let best = null;
     for (const a of S.alerts) { const d = km(S.node.lat, S.node.lon, a.lat, a.lon); if (!best || d < best.d) best = { a, d }; }
     if (best && best.d <= 75) {
       el.className = 'official on';
       el.innerHTML = '<b>Official alert ' + Math.round(best.d) + ' km from this node:</b> ' + esc(best.a.title) + ' · ' + esc(best.a.sender || '') + (best.a.expires ? ' · until ' + esc(new Date(best.a.expires).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })) : '');
+    } else if (!S.sachetSure) {
+      el.className = 'official';
+      el.innerHTML = unknown;
     } else {
       el.className = 'official';
       el.textContent = 'No official SACHET alert within 75 km of this node (read ' + ist(S.sachetAt).slice(0, 5) + ' IST).';

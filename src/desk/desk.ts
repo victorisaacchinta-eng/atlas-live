@@ -21,7 +21,7 @@ import { mountVerify, renderVerify } from './verify';
 import { renderLearn } from './learn';
 
 export type View = 'site' | 'alerts' | 'log' | 'verify' | 'learn';
-export interface Feed { status: LayerStatus; alerts: Signal[]; changes: AlertChange[]; fetchedAt?: string; stale?: boolean; error?: string; listed?: number }
+export interface Feed { status: LayerStatus; alerts: Signal[]; changes: AlertChange[]; fetchedAt?: string; stale?: boolean; error?: string; listed?: number; partial?: boolean }
 
 export const desk = {
   lang: getLang() as DLang,
@@ -64,10 +64,10 @@ export function initDesk() {
   render();
 
   window.addEventListener('nayan:signals', (e) => {
-    const d = (e as CustomEvent<{ india: { status: LayerStatus; error?: string; data?: { signals: Signal[]; changes?: AlertChange[]; fetchedAt: string; stale?: boolean; error?: string; listed?: number } } }>).detail.india;
+    const d = (e as CustomEvent<{ india: { status: LayerStatus; error?: string; data?: { signals: Signal[]; changes?: AlertChange[]; fetchedAt: string; stale?: boolean; error?: string; listed?: number; partial?: boolean } } }>).detail.india;
     const changes = d.data?.changes ?? [];
     if (changes.length) rememberChanges(changes);
-    desk.feed = { status: d.status, alerts: d.data?.signals ?? [], changes, fetchedAt: d.data?.fetchedAt, stale: d.data?.stale, error: d.data?.error || d.error, listed: d.data?.listed };
+    desk.feed = { status: d.status, alerts: d.data?.signals ?? [], changes, fetchedAt: d.data?.fetchedAt, stale: d.data?.stale, error: d.data?.error || d.error, listed: d.data?.listed, partial: d.data?.partial };
     paintLamp();
     if (desk.view === 'site' || desk.view === 'alerts' || desk.view === 'log') render();
   });
@@ -165,7 +165,7 @@ function paintLamp() {
   if (!l) return;
   const f = desk.feed;
   const t = f.fetchedAt ? clock(f.fetchedAt, desk.lang) : '';
-  const state = f.status === 'loading' ? 'busy' : f.status === 'failed' ? 'err' : f.stale ? 'warn' : f.status === 'ok' ? 'ok' : 'off';
+  const state = f.status === 'loading' ? 'busy' : !waiting() && cannotSay(liveAlerts()) ? 'err' : f.stale ? 'warn' : f.status === 'ok' ? 'ok' : 'off';
   l.dataset.state = state;
   l.querySelector('.dk-lamp-t')!.textContent = state === 'busy' ? T('lamp_busy') : state === 'err' ? T('lamp_err') : state === 'warn' ? T('lamp_stale', { t }) : T('lamp_ok', { t });
 }
@@ -192,6 +192,17 @@ export function covers(a: Signal, site: Site | null) {
   return (a.districts ?? []).includes(site.district);
 }
 export const siteAlerts = () => { const s = getSite(); return s ? activeAlerts().filter((a) => covers(a, s)) : []; };
+/**
+ * "No alert in force" needs a complete reading of SACHET from the last 45 minutes (the CDN may keep a copy for 34).
+ * Without one the desk says that it could not check.
+ */
+const noneIsSure = () => {
+  const f = desk.feed;
+  return desk.practice || (f.status !== 'failed' && !f.stale && !f.partial && Date.now() - Date.parse(f.fetchedAt ?? '') < 45 * 60e3);
+};
+const cannotSay = (shown: Signal[]) => !desk.practice && (desk.feed.status === 'failed' || (!shown.length && !noneIsSure()));
+/** These texts name SACHET's site. Make the name a link. */
+const withLink = (text: string) => esc(text).replace('sachet.ndma.gov.in', '<a class="dk-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener">sachet.ndma.gov.in</a>');
 const pendingChanges = () => desk.practice ? [] : relatedChanges(getChanges(), getLog());
 const followText = (c: AlertChange, lang: DLang) => {
   const site = getSite();
@@ -272,7 +283,7 @@ function feedLine() {
   const f = desk.feed;
   if (desk.practice) return `<p class="dk-feed dk-practice-note">${esc(T('practice_note'))}</p>`;
   if (f.status === 'loading' && !f.fetchedAt) return `<p class="dk-feed is-busy">${esc(T('loading'))}</p>`;
-  if (f.status === 'failed') return `<p class="dk-feed is-err" role="alert">${esc(T('feed_down'))} <button type="button" class="dk-link" data-retry>${esc(T('retry'))}</button></p>`;
+  if (cannotSay(liveAlerts())) return `<p class="dk-feed is-err" role="alert">${withLink(T('feed_down'))} <button type="button" class="dk-link" data-retry>${esc(T('retry'))}</button></p>`;
   const t = f.fetchedAt ? clock(f.fetchedAt, desk.lang) : '';
   if (f.stale) return `<p class="dk-feed is-warn" role="alert">${esc(T('feed_stale', { t }))} <button type="button" class="dk-link" data-retry>${esc(T('retry'))}</button></p>`;
   return `<p class="dk-feed">${esc(T('feed_ok', { n: liveAlerts().length, t }))}</p>`;
@@ -283,9 +294,9 @@ const waiting = () => !desk.practice && desk.feed.status !== 'failed' && !desk.f
 function siteStatusHtml(site: Site | null) {
   if (!site) return `<p class="dk-muted">${esc(T('no_site'))}</p>`;
   const f = desk.feed;
-  if (!desk.practice && f.status === 'failed') return `<div class="dk-status is-err"><p>${esc(T('status_unknown', { d: site.district }))}</p></div>`;
   if (waiting()) return `<div class="dk-status"><p class="dk-muted">${esc(T('loading'))}</p></div>`;
   const mine = siteAlerts();
+  if (cannotSay(mine)) return `<div class="dk-status is-err"><p>${withLink(T('status_unknown', { d: site.district }))}</p></div>`;
   const t = f.fetchedAt ? clock(f.fetchedAt, desk.lang) : '';
   const statusKey = desk.practice
     ? mine.length === 0 ? 'practice_none' : mine.length === 1 ? 'practice_some' : 'practice_some_n'
@@ -400,8 +411,6 @@ function alertsView() {
   const all = activeAlerts().slice().sort((x, y) => sent(y) - sent(x));
   const mine = site ? all.filter((a) => covers(a, site)) : [];
   const rest = all.filter((a) => !mine.includes(a));
-  const f = desk.feed;
-  const unknown = !desk.practice && f.status === 'failed';
   const head = `<header class="dk-head"><p class="dk-eyebrow">02 · NDMA SACHET</p><h2 id="dk-h" tabindex="-1">${esc(T('alerts_title'))}</h2>${feedLine()}
       <div class="dk-actions"><button type="button" class="dk-btn is-small" data-practice aria-pressed="${desk.practice}">${esc(desk.practice ? T('live_alerts') : T('practice'))}</button></div>
     </header>`;
@@ -410,9 +419,9 @@ function alertsView() {
   return `<section class="dk-view" aria-labelledby="dk-h">
     ${head}
     ${!desk.practice && pendingChanges().length ? followUpsHtml() : ''}
-    ${site ? `<h3 class="dk-h3">${esc(T('for_d', { d: site.district }))}</h3>${unknown ? `<p class="dk-status is-err">${esc(T('status_unknown', { d: site.district }))}</p>` : mine.length ? `<ul class="dk-rows">${mine.map((a) => row(a, site)).join('')}</ul>` : `<p class="dk-muted">${esc(desk.practice ? T('practice_none', { d: site.district }) : T('none_here', { d: site.district }))}</p>`}` : `<p class="dk-muted"><button type="button" class="dk-link" data-go="site">${esc(T('no_site'))}</button></p>`}
+    ${site ? `<h3 class="dk-h3">${esc(T('for_d', { d: site.district }))}</h3>${cannotSay(mine) ? `<div class="dk-status is-err"><p>${withLink(T('status_unknown', { d: site.district }))}</p></div>` : mine.length ? `<ul class="dk-rows">${mine.map((a) => row(a, site)).join('')}</ul>` : `<p class="dk-muted">${esc(desk.practice ? T('practice_none', { d: site.district }) : T('none_here', { d: site.district }))}</p>`}` : `<p class="dk-muted"><button type="button" class="dk-link" data-go="site">${esc(T('no_site'))}</button></p>`}
     <h3 class="dk-h3">${esc(T('elsewhere'))}</h3>
-    ${unknown ? '' : rest.length ? `<ul class="dk-rows">${rest.map((a) => row(a, site)).join('')}</ul>` : `<p class="dk-muted">${esc(desk.practice ? '' : T('none_india'))}</p>`}
+    ${cannotSay(rest) ? '' : rest.length ? `<ul class="dk-rows">${rest.map((a) => row(a, site)).join('')}</ul>` : `<p class="dk-muted">${esc(desk.practice ? '' : T('none_india'))}</p>`}
   </section>`;
 }
 

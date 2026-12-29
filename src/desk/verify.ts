@@ -99,7 +99,7 @@ async function check() {
   try {
     const f = desk.feed;
     const alerts = f.status === 'failed' ? undefined : liveAlerts().map((a) => ({ id: a.id, url: a.url, event: a.event, kind: a.kind, sender: a.sender, severity: a.severity, expires: a.expires, state: a.state, districts: a.districts, title: a.title, texts: a.texts?.map((x) => ({ lang: x.lang, headline: x.headline, description: x.description })) }));
-    const r = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, image: image || undefined, alerts, feed: { fetchedAt: f.fetchedAt, stale: f.stale } }) });
+    const r = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, image: image || undefined, alerts, feed: { fetchedAt: f.fetchedAt, stale: f.stale || f.partial } }) });
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
     const res = { ...j, secs: ((performance.now() - t0) / 1000).toFixed(1) };
